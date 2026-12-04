@@ -1,0 +1,1485 @@
+<!doctype html>
+<!--
+地理科電子沙箱｜使用說明（繁體中文・香港）
+1. 將本檔儲存為 index.html，以支援 Canvas 的瀏覽器開啟。可離線使用。
+2. 在「地形」選擇造山、造谷、平滑或鏟平，再在地圖按住或拖曳。可調整筆刷大小、強度及邊緣。
+   用「觀察／移圖」拖曳俯視圖或旋轉 3D 地形，滾輪或雙指捏合可縮放。亦可用地圖上的按鈕。
+3. 「水文」可在地圖局部降雨、全域降雨、排水、觸發火山、積雪及融雪，並開關侵蝕和沉積。
+   「顯示」可切換底圖、等高線和圖層。「標示」可繪製道路、河流，放置、移動及刪除地圖標示。
+   在「剖面」工具點選兩個端點，即可沿線取樣，閱讀水平距離與海拔高度。
+4. 建議活動：比較密疏等高線；在分水嶺兩側降雨並追蹤水流；依坡度、水源及氾濫風險選擇農地。
+   先選擇上方教學情境，再到「任務」作答。教師可隱藏答案解析、調整速度、暫停或列印黑白地圖。
+5. 地形為虛構教材。可在「顯示」以已點選的位置設定高度基準，逐點比較相對高度。坡度和坡面流向由格網推算。改變地圖比例尺會改變每格的水平距離和坡度。
+   降雨、水深、熔岩、侵蝕和沉積採簡化模型，請用於概念演示。沙箱邊界開放排水，離開頁面後會重新開始。
+6. WebGL 不可用時會保留俯視圖及所有地圖、模擬和教學工具。鍵盤可用方向鍵選格、Enter 操作、Esc 取消。
+-->
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f5ef">
+<title>地理科電子沙箱</title>
+<style>
+:root{color-scheme:light;--page:#f4f5ef;--paper:#fff;--ink:#182e29;--muted:#53655e;--line:#dce3d9;--soft:#f4f6f1;--teal:#195747;--teal-dark:#103c31;--mint:#e4f0e7;--shadow:0 10px 30px #233a2910;--ring:#197a61}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font-family:"PingFang HK","Microsoft JhengHei","Noto Sans CJK HK",Arial;font-size:15px;line-height:1.48}button,input,select{font:inherit}button,select{cursor:pointer}button:disabled{cursor:default;opacity:.48}button,input,select{accent-color:var(--teal)}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid var(--ring);outline-offset:3px}button{color:inherit}.svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.svg.small{width:16px;height:16px}[hidden]{display:none!important}
+.top{background:#fff;border-bottom:1px solid var(--line)}.top-inner,.layout{max-width:1510px;margin:auto}.top-inner{min-height:74px;padding:12px 30px;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{display:flex;align-items:center;gap:12px}.brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:var(--teal-dark);color:#d9edce}.brand-mark .svg{width:25px;height:25px}.brand h1{margin:0;font-size:clamp(18px,2vw,23px);letter-spacing:.035em}.brand p{margin:1px 0 0;font-size:12px;color:var(--muted)}.top-actions,.row,.view-switch,.tool-head,.map-head,.metrics,.legend-line,.tabs,.profile-head{display:flex;align-items:center}.top-actions,.row{gap:8px;flex-wrap:wrap}.teacher-wrap{position:relative}.teacher-pop{position:absolute;right:0;top:calc(100% + 9px);z-index:12;width:min(320px,90vw);border:1px solid var(--line);background:#fff;box-shadow:var(--shadow);border-radius:14px;padding:14px}.teacher-pop h2{margin:0 0 8px;font-size:17px}
+.layout{padding:24px 30px 34px;display:grid;grid-template-columns:minmax(0,1fr) 350px;align-items:start;gap:19px}.workspace,.toolbox,.profile-box{min-width:0}.intro{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}.intro h2{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.2;letter-spacing:.015em}.intro p{margin:5px 0 0;color:var(--muted);font-size:13px}.select-wrap{display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--muted);font-size:13px}.select-wrap select,select,input[type="text"],input[type="number"]{border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:8px 9px;min-height:40px;max-width:100%}
+.map-card,.toolbox,.profile-box{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.map-card{overflow:hidden}.map-head{justify-content:space-between;gap:7px;padding:10px 13px;min-height:61px;flex-wrap:wrap}.view-switch{gap:3px;background:var(--soft);border:1px solid var(--line);padding:3px;border-radius:10px}.btn,.view-switch button,.tab,.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-height:41px;font-weight:650;font-size:13px;line-height:1.35;text-align:center}.btn:hover,.icon-btn:hover{background:var(--mint);border-color:#b9cebe}.btn.primary{background:var(--teal);color:#fff;border-color:var(--teal)}.btn.primary:hover{background:var(--teal-dark)}.btn.danger{color:#854137}.view-switch button{border:0;background:transparent;min-height:36px;padding:6px 9px;white-space:nowrap}.view-switch button[aria-pressed="true"]{background:var(--teal);color:#fff}.btn[aria-pressed="true"],.icon-btn[aria-pressed="true"]{background:var(--mint);color:var(--teal-dark);border-color:#a9c7b3}.simstate{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:650;color:var(--teal-dark);min-height:38px}.dot{height:8px;width:8px;border-radius:50%;background:#398960;box-shadow:0 0 0 3px #e4f0e7}.simstate[data-paused="true"] .dot{background:#a76f32;box-shadow:0 0 0 3px #f5eadb}
+.stage{isolation:isolate;position:relative;height:clamp(420px,61vh,690px);background:#c7d7b1;overflow:hidden;border-block:1px solid var(--line)}.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.stage #interaction{touch-action:none;outline-offset:-4px}.stage .tag,.scale-box,.compass,.map-tools{position:absolute;z-index:1}.tag,.scale-box,.compass{pointer-events:none}.tag,.scale-box{background:#fffffff2;border:1px solid #ffffffac;border-radius:9px;color:var(--ink);box-shadow:0 3px 12px #162b2530}.tag{top:12px;left:12px;padding:6px 9px;font-size:12px;font-weight:750;max-width:calc(100% - 90px)}.tag b{display:inline-block;width:7px;height:7px;border-radius:50%;background:#49785b;margin-right:5px;vertical-align:1px}.compass{top:12px;right:12px;width:61px;height:61px;color:var(--teal-dark);border-radius:50%;background:#fffef4ed;box-shadow:0 3px 12px #162b2530}.compass span{position:absolute;font-size:10px;font-weight:800;line-height:1}.compass .north{top:5px;left:50%;translate:-50% 0}.compass .east{right:4px;top:50%;translate:0 -50%}.compass .south{bottom:4px;left:50%;translate:-50% 0}.compass .west{left:4px;top:50%;translate:0 -50%}.compass .needle{position:absolute;inset:15px;transform:rotate(var(--compass-angle,0deg));color:var(--teal);text-align:center;line-height:30px;font-size:17px}
+.scale-box{bottom:12px;left:12px;padding:6px 9px;font-size:11px;font-weight:750}.scale-bar{height:6px;border:solid #263b32;border-width:0 2px 2px;margin-block:0 3px}.map-tools{bottom:12px;right:12px;display:flex;gap:5px;flex-wrap:wrap;justify-content:end;max-width:65%}.icon-btn{background:#fffef5;min-width:40px;padding:0 5px;box-shadow:0 3px 10px #172e3030}.notice{margin:0;padding:7px 13px;font-size:12px;color:var(--muted);background:var(--soft);border-bottom:1px solid var(--line)}.metrics{align-items:stretch;display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr}.metric{padding:10px 13px;border-right:1px solid var(--line)}.metric:last-child{border-right:0}.metric small{display:block;color:var(--muted);font-size:11px}.metric .relative{color:var(--teal);font-size:11px;margin-top:3px}.metric strong{display:block;margin-top:1px;font-size:15px;overflow-wrap:anywhere}.legend{border-top:1px solid var(--line);padding:10px 13px;font-size:12px}.legend summary{cursor:pointer;font-weight:800}.legend-line{flex-wrap:wrap;gap:7px 12px;margin-top:8px;color:var(--muted)}.legend-item{display:inline-flex;align-items:center;gap:5px}.swatch{width:17px;height:11px;border-radius:3px;border:1px solid #182e2950}.legend-band{display:flex;gap:3px;flex-wrap:wrap}.legend-band span{padding:2px 5px;border-radius:4px;color:#162e27;font-size:11px;border:1px solid #0002}
+.toolbox{margin-top:0;overflow:hidden}.tool-head{padding:14px 15px 11px;justify-content:space-between;gap:8px}.tool-head h2,.profile-head h2{margin:0;font-size:19px}.tool-head .svg{color:var(--teal)}.tabs{padding:0 8px;border-bottom:1px solid var(--line);justify-content:space-between;gap:2px}.tab{flex:1;border:0;border-radius:0;background:transparent;min-height:49px;padding:4px 2px;display:flex;flex-direction:column;color:var(--muted);font-size:11px;border-bottom:2px solid transparent}.tab[aria-selected="true"]{border-bottom-color:var(--teal);color:var(--teal-dark);background:#edf4ed;border-radius:7px 7px 0 0}.tab:hover{background:var(--soft)}.panel{padding:15px}.section-label{margin:0 0 8px;font-size:13px;font-weight:800}.cards{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tool{display:flex;align-items:center;text-align:left;gap:8px;min-height:51px;padding:7px;border:1px solid var(--line);background:#fff;border-radius:9px;font-size:13px;font-weight:750}.tool .tool-symbol{width:28px;height:28px;display:grid;place-items:center;background:var(--soft);border-radius:6px;color:var(--teal);font-weight:850;flex:none}.tool[aria-pressed="true"]{background:var(--mint);border-color:#94b7a1;color:var(--teal-dark)}.tool[aria-pressed="true"] .tool-symbol{background:var(--teal);color:white}.tool:hover{border-color:#94b7a1}.help{margin:9px 0 0;color:var(--muted);font-size:12px}.rule{height:1px;background:var(--line);margin:14px 0}.slider{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;margin:0 0 8px;font-size:13px}.slider output{font-weight:750;color:var(--teal-dark);font-variant-numeric:tabular-nums}.slider input{grid-column:1/-1;width:100%;margin:0;height:27px;cursor:pointer}.check{display:flex;align-items:center;gap:8px;min-height:35px;font-size:13px}.check input{width:18px;height:18px;flex:none;margin:0}.line-input{display:flex;justify-content:space-between;gap:9px;align-items:center;font-size:13px;margin:7px 0}.line-input input[type="number"]{width:93px}.line-input select{width:132px}.text-input{display:block;margin-top:8px;font-size:13px}.text-input input{display:block;width:100%;margin-top:4px}.map-action-hint{margin:0;padding:12px 14px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);background:var(--soft);min-height:48px}
+.profile-box{margin-top:15px;padding:12px 14px}.profile-head{justify-content:space-between;gap:8px;flex-wrap:wrap}.profile-box canvas{display:block;width:100%;height:178px}.profile-box p{margin:6px 0;color:var(--muted);font-size:13px}.task{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fcfdfb;margin-top:10px}.task h3{font-size:13px;margin:0 0 7px}.task .answer{display:block;padding:6px 0;font-size:13px}.task .answer input{margin:0 6px 0 0}.task .feedback{margin:7px 0 0;font-size:12px;color:#244f38}.task .feedback.bad{color:#87382e}.task .hint{margin:8px 0 0;font-size:12px;color:var(--muted)}.task-title{margin:0;font-size:19px}.task-progress{font-size:12px;color:var(--teal);font-weight:800;margin:8px 0}.task-progress progress{width:100%;height:10px;accent-color:var(--teal)}.tag-list{list-style:none;margin:6px 0 0;padding:0;max-height:168px;overflow:auto}.tag-list li{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 0;border-bottom:1px solid var(--line);font-size:12px}.tag-list .btn{min-height:34px}.print-only,.map-return{display:none}
+@media(min-width:1001px){.toolbox{margin-top:76px}}
+@media(max-width:1000px){.layout{padding:18px;gap:14px;grid-template-columns:minmax(0,1fr) 300px}.stage{height:clamp(420px,59vh,660px)}.top-inner{padding-inline:18px}.toolbox{margin-top:58px}.tool{font-size:12px}.intro .select-wrap span{display:none}}
+@media(max-width:760px){.layout{grid-template-columns:1fr;padding:13px 10px 21px;gap:12px}.top-inner{padding:9px 12px;min-height:60px}.toolbox{margin-top:0}.brand-mark{width:36px;height:36px}.brand{gap:8px}.brand p{font-size:11px}.intro{margin-bottom:10px;align-items:center}.intro h2{font-size:22px}.intro p{font-size:12px}.intro select{font-size:12px;padding-inline:5px}.stage{height:clamp(315px,43vh,535px)}.map-head{min-height:54px;padding:6px 8px}.map-head .btn{padding:7px;min-height:40px}.map-head .row{gap:4px}.view-switch .svg{display:none}.metric{padding:7px 6px}.metric strong{font-size:13px}.metric small{font-size:10px}.legend-band span{font-size:10px}.tag,.scale-box{left:8px}.compass,.map-tools{right:8px}.map-return{display:inline-flex;margin:0 14px 11px}}
+@media(max-width:360px){.map-head .simstate{font-size:11px}.top-actions .btn .svg{display:none}.top-actions .btn{padding-inline:6px}.intro h2{font-size:20px}}
+@media print{body{background:white}.top-inner,.layout{display:block;padding:0}.brand-mark,.top-actions,.intro .select-wrap,.map-head,.map-tools,.notice,.toolbox,.profile-head button{display:none!important}.top,.map-card,.profile-box{box-shadow:none;border-color:#777}.stage{height:130mm;break-inside:avoid}.map-card,.profile-box{break-inside:avoid}.intro{margin:10px 0}.legend summary{list-style:none}.print-only{display:block;font-size:11px}.legend{padding:5px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <div class="brand"><div class="brand-mark" data-icon="brand"></div><div><h1>地理科電子沙箱</h1><p>香港中學地理科</p></div></div>
+  <div class="top-actions"><div class="teacher-wrap">
+    <button type="button" id="teacherButton" class="btn" aria-expanded="false" aria-controls="teacherPanel"><i data-icon="sliders"></i>教師模式</button>
+    <div id="teacherPanel" class="teacher-pop" hidden>
+      <h2>課堂示範</h2>
+      <label class="check"><input id="hideAnswers" type="checkbox" checked>隱藏答案解析</label>
+      <label class="slider" for="simRate">模擬速度 <output id="simRateOut"></output><input id="simRate" type="range" min="0.25" max="2" step="0.25" value="1"></label>
+      <div class="row"><button class="btn" id="teacherMono">切換黑白</button><button class="btn" id="teacherReset">重設場景</button><button class="btn" id="printMap">列印地圖</button></div>
+    </div>
+  </div></div>
+</div></header>
+<main class="layout">
+<section class="workspace" aria-label="互動地形圖">
+  <div class="intro"><div><h2>互動地形圖</h2><p>塑造地形，觀察水流，練習地圖閱讀。</p></div>
+    <label class="select-wrap"><span>教學情境</span><select id="scenario" aria-label="教學情境"><option value="contour">認識等高線與地形</option><option value="river">河流、集水區與氾濫</option><option value="farm">選擇合適的農業用地</option></select></label>
+  </div>
+  <div class="map-card"><div class="map-head">
+    <div class="view-switch" aria-label="地形視角">
+      <button id="view2" aria-pressed="true"><i data-icon="map"></i>俯視地圖</button>
+      <button id="view3" aria-pressed="false"><i data-icon="cube"></i>3D 地形</button>
+    </div>
+    <div class="row"><span class="simstate" id="simStatus" data-paused="false"><span class="dot"></span><span id="simStatusText">模擬運行中</span></span><button class="btn" id="pause" aria-pressed="false"><i data-icon="pause"></i>暫停</button></div>
+  </div>
+  <div id="stage" class="stage">
+    <canvas id="map2" aria-hidden="true"></canvas><canvas id="map3" aria-hidden="true" hidden></canvas>
+    <canvas id="interaction" tabindex="0" aria-label="互動地形圖。方向鍵移動觀察點，Enter 使用工具，Esc 取消。" aria-describedby="actionHint"></canvas>
+    <div class="tag"><b></b><span id="modeBadge">自然地貌</span></div>
+    <div class="compass" id="compass" aria-label="指南針"><span class="north"><b>北</b></span><span class="east">東</span><span class="south">南</span><span class="west">西</span><div class="needle">▲</div></div>
+    <div class="scale-box"><div id="scaleBar" class="scale-bar"></div><span id="scaleText"></span></div>
+    <div class="map-tools"><button class="icon-btn" id="rotateLeft" title="向左旋轉" aria-label="向左旋轉" hidden><i data-icon="left"></i></button><button class="icon-btn" id="rotateRight" title="向右旋轉" aria-label="向右旋轉" hidden><i data-icon="right"></i></button><button class="icon-btn" id="zoomOut" title="縮小" aria-label="縮小"><i data-icon="minus"></i></button><button class="icon-btn" id="zoomIn" title="放大" aria-label="放大"><i data-icon="plus"></i></button><button class="icon-btn" id="resetView" title="重設視角" aria-label="重設視角"><i data-icon="target"></i></button></div>
+  </div>
+  <p id="viewNotice" class="notice" role="status" hidden></p>
+  <div class="metrics" aria-label="地圖觀察數據">
+    <div class="metric"><small>海拔高度</small><strong id="heightRead">—</strong><small id="relativeRead" class="relative" hidden></small></div><div class="metric"><small>坡度</small><strong id="slopeRead">—</strong></div><div class="metric"><small>水文狀態</small><strong id="waterRead">—</strong></div><div class="metric"><small>集水區</small><strong id="basinRead">—</strong></div>
+  </div>
+  <details class="legend" id="legend" open><summary>地圖圖例</summary>
+    <div id="bandLegend" class="legend-line legend-band"></div>
+    <div id="mapLegend" class="legend-line"></div>
+    <div id="featureLegend" class="legend-line"></div>
+    <p class="print-only">觀察記錄　姓名 ______________　班別 ________　日期 ____________</p>
+  </details></div>
+  <section class="profile-box" id="profilePanel" hidden><div class="profile-head"><h2>地形剖面圖</h2><button id="profileClear" class="btn">清除剖面線</button></div><p id="profileInfo">在地圖選擇起點甲及終點乙。</p><canvas id="profileChart" role="img" aria-label="地形剖面圖" hidden></canvas></section>
+</section>
+<aside class="toolbox" aria-label="沙箱工具">
+  <div class="tool-head"><h2>沙箱工具</h2><i data-icon="sliders"></i></div>
+  <div class="tabs" role="tablist" aria-label="工具分類">
+    <button class="tab" id="tab-terrain" role="tab" aria-selected="true" aria-controls="panel-terrain"><i data-icon="mountain"></i>地形</button>
+    <button class="tab" id="tab-water" role="tab" aria-selected="false" aria-controls="panel-water" tabindex="-1"><i data-icon="drop"></i>水文</button>
+    <button class="tab" id="tab-display" role="tab" aria-selected="false" aria-controls="panel-display" tabindex="-1"><i data-icon="layers"></i>顯示</button>
+    <button class="tab" id="tab-mark" role="tab" aria-selected="false" aria-controls="panel-mark" tabindex="-1"><i data-icon="pin"></i>標示</button>
+    <button class="tab" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1"><i data-icon="checklist"></i>任務</button>
+  </div>
+  <div id="panel-terrain" class="panel" role="tabpanel" aria-labelledby="tab-terrain">
+    <p class="section-label">地形塑造</p><div class="cards" id="terrainTools"></div>
+    <div class="rule"></div>
+    <p class="section-label">筆刷設定</p>
+    <label class="slider" for="brushSize">筆刷大小 <output id="brushSizeOut"></output><input type="range" id="brushSize" min="1" max="26" value="8"></label>
+    <label class="slider" for="brushPower">工具強度 <output id="brushPowerOut"></output><input type="range" id="brushPower" min="5" max="100" value="48"></label>
+    <label class="slider" for="brushEdge">邊緣影響 <output id="brushEdgeOut"></output><input type="range" id="brushEdge" min="0" max="100" value="62"></label>
+    <label class="line-input">鏟平目標高度（米）<input id="flatHeight" type="number" min="-80" max="1500" step="10" value="220"></label>
+    <div class="rule"></div>
+    <div class="row"><button class="btn" id="resetTerrain"><i data-icon="reset"></i>重設地形</button><button class="btn danger" id="clearAll"><i data-icon="trash"></i>清除全部</button></div>
+  </div>
+  <div id="panel-water" class="panel" role="tabpanel" aria-labelledby="tab-water" hidden>
+    <p class="section-label">水流實驗</p><div class="cards" id="waterTools"></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="globalRain" aria-pressed="false">開始全域降雨</button><button class="btn" id="drain">排水／清除水</button></div>
+    <div class="rule"></div>
+    <label class="slider" for="rainRate">降雨強度 <output id="rainRateOut"></output><input id="rainRate" type="range" min="5" max="100" value="38"></label>
+    <label class="slider" for="flowRate">水流速度 <output id="flowRateOut"></output><input id="flowRate" type="range" min="0.1" max="1" step="0.05" value="0.65"></label>
+    <label class="slider" for="evapRate">蒸發速度 <output id="evapRateOut"></output><input id="evapRate" type="range" min="0" max="100" value="8"></label>
+    <div class="rule"></div>
+    <p class="section-label">自然現象</p>
+    <label class="check"><input id="snowMelt" type="checkbox">開始融雪</label>
+    <label class="check"><input id="erosion" type="checkbox">模擬侵蝕</label>
+    <label class="check"><input id="deposit" type="checkbox">模擬沉積</label>
+    <p class="help">積雪可在海拔 450 米以上添加。低窪可積水，水流可由沙箱邊界流走。顏色較深代表積水較深。</p>
+  </div>
+  <div id="panel-display" class="panel" role="tabpanel" aria-labelledby="tab-display" hidden>
+    <p class="section-label">底圖模式</p><div class="cards" id="displayModes"></div>
+    <div class="rule"></div>
+    <p class="section-label">地圖圖層</p>
+    <div id="layers"></div>
+    <label class="line-input">等高線間距<select id="contourStep"><option value="25">25 米</option><option value="50">50 米</option><option value="100" selected>100 米</option><option value="150">150 米</option><option value="200">200 米</option></select></label>
+    <label class="line-input">模擬比例尺<select id="mapScale"><option value="10000">1 : 10 000</option><option value="15000">1 : 15 000</option><option value="25000" selected>1 : 25 000</option><option value="50000">1 : 50 000</option><option value="100000">1 : 100 000</option></select></label>
+    <p class="help">比例尺對應模擬地圖，每格標準寬 1.2 毫米。螢幕縮放後請讀取比例尺線。</p>
+    <div class="rule"></div><p class="section-label">相對高度</p>
+    <div class="row"><button class="btn" id="heightReference">以選點作基準</button><button class="btn" id="clearReference" disabled>清除基準</button></div>
+    <p class="help" id="referenceHelp" role="status">在地圖選點後，可將該點設為比較高度的基準。</p>
+  </div>
+  <div id="panel-mark" class="panel" role="tabpanel" aria-labelledby="tab-mark" hidden>
+    <p class="section-label">土地利用與地圖符號</p><div class="cards" id="markTools"></div>
+    <label class="text-input">自訂標籤文字<input id="customLabel" type="text" maxlength="18" placeholder="例如：建議耕作區"></label>
+    <div class="rule"></div>
+    <div class="row" id="markActions"></div>
+    <p class="help">道路及河流需選擇兩點。移動標示時可拖曳端點或整條線。</p>
+    <ul id="markList" class="tag-list" aria-label="已放置的標示"></ul>
+  </div>
+  <div id="panel-tasks" class="panel" role="tabpanel" aria-labelledby="tab-tasks" hidden></div>
+  <p class="map-action-hint" id="actionHint">在地圖按住或拖曳來塑造地形。</p>
+  <button id="returnToMap" type="button" class="btn map-return"><i data-icon="map"></i>返回地圖</button>
+</aside>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const limit = (v, min, max) => Math.max(min, Math.min(max, v));
+const icons = {
+  brand:'<path d="M2 17 8 7l4 6 3-4 7 8M2 21h20M10 4l2-2 2 2"/>',
+  mountain:'<path d="m2 19 6-11 4 6 3-5 7 10zM6 12l2 2 2-2"/>',
+  drop:'<path d="M12 3C9 8 5 11 5 15a7 7 0 0 0 14 0c0-4-4-7-7-12zM8 15a4 4 0 0 0 4 4"/>',
+  layers:'<path d="m12 3 10 6-10 6L2 9zM2 13l10 6 10-6M2 17l10 6 10-6"/>',
+  pin:'<path d="M19 10c0 5-7 11-7 11s-7-6-7-11a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/>',
+  checklist:'<path d="M8 5h12M8 12h12M8 19h12M3 5l1 1 2-2M3 12l1 1 2-2M3 19l1 1 2-2"/>',
+  sliders:'<path d="M4 6h16M4 12h16M4 18h16"/><path fill="white" d="M7 4h3v4H7zM14 10h3v4h-3zM8 16h3v4H8z"/>',
+  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
+  cube:'<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/>',
+  pause:'<path d="M9 5v14M15 5v14"/>', play:'<path d="m8 4 12 8-12 8z"/>',
+  left:'<path d="M8 5 3 10l5 5m-5-5h10a6 6 0 0 1 0 12"/>',
+  right:'<path d="m16 5 5 5-5 5m5-5H11a6 6 0 0 0 0 12"/>',
+  minus:'<path d="M5 12h14"/>', plus:'<path d="M5 12h14M12 5v14"/>',
+  target:'<circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>',
+  reset:'<path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/>',
+  trash:'<path d="M3 6h18m-12 0V3h6v3M6 6l1 15h10l1-15M10 10v6m4-6v6"/>',
+  explore:'<circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 5 5"/>',
+  valley:'<path d="m2 7 7 11h6l7-11M7 4l5 6 5-6"/>',
+  smooth:'<path d="M2 15c4 0 5-6 10-6s6 6 10 6M2 19h20"/>',
+  flat:'<path d="M3 16h18M6 9h12m-6-5v8"/>',
+  profile:'<path d="M3 19h18M4 14l4-4 4 2 4-8 4 7"/>',
+  snow:'<path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3"/>'
+};
+const svg = (name, small = false) => '<svg class="svg'+(small?' small':'')+'" viewBox="0 0 24 24" aria-hidden="true">'+icons[name]+'</svg>';
+document.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = svg(node.dataset.icon, node.tagName === 'I'); });
+
+const N = 128, L = N - 1, COUNT = N * N, ASPECT = 1.64;
+const grid = () => new Float32Array(COUNT);
+const H = grid(), W = grid(), lava = grid(), crust = grid(), snow = grid(), sediment = grid();
+const change = grid(), sedimentChange = grid(), fx = grid(), fy = grid(), moved = grid(), brushCopy = grid();
+const downhill = new Int32Array(COUNT), basin = new Int32Array(COUNT), basinSize = new Map();
+const around = [-N-1, -N, -N+1, -1, 1, N-1, N, N+1];
+const dx8 = [-1,0,1,-1,1,-1,0,1], dy8 = [-1,-1,-1,0,0,1,1,1];
+const modes = [
+  ['nature','自然地貌','mountain'],['contour','等高線','layers'],
+  ['bands','分層設色圖','map'],['mono','黑白','profile']
+];
+const terrainTools = [
+  ['inspect','觀察／移圖','explore'],['raise','堆高／造山','mountain'],
+  ['dig','挖低／造谷','valley'],['smooth','平滑','smooth'],
+  ['flatten','鏟平','flat'],['profile','繪製剖面','profile']
+];
+const waterTools = [['rain','局部降雨','drop'],['volcano','火山噴發','mountain'],['snow','添加積雪','snow']];
+const features = {
+  village:{name:'聚落',symbol:'居',color:'#994f35'},road:{name:'道路',symbol:'━',color:'#805c4b',line:true},
+  river:{name:'河流',symbol:'≈',color:'#136487',line:true},farm:{name:'農地',symbol:'田',color:'#5b7024'},
+  forest:{name:'森林',symbol:'林',color:'#266044'},industry:{name:'工業區',symbol:'工',color:'#74517b'},
+  school:{name:'學校',symbol:'校',color:'#284e81'},text:{name:'自訂文字',symbol:'字',color:'#36433e'}
+};
+const descriptions = {
+  inspect:'移動指標或輕點讀取數據。拖曳移圖或旋轉地形，捏合或滾輪縮放。',
+  raise:'按住或拖曳筆刷，逐步堆高地形。',dig:'按住或拖曳筆刷，逐步挖低地形。',
+  smooth:'按住或拖曳筆刷，平滑附近格網的高低差。',flatten:'按住或拖曳筆刷，將沙面調整至上方設定的海拔。',
+  profile:'選擇地圖上的起點甲，再選擇終點乙。',rain:'點擊或按住地圖，在筆刷範圍內降雨。',
+  volcano:'點擊或按住地圖，釋出會沿坡流動及凝固的熔岩。',snow:'在海拔 450 米以上按住或拖曳以積雪。',
+  move:'按住標示拖曳。拉動線段端點可調整長度與方向。',remove:'點擊地圖上的標示以移除。',
+  task:'在地圖輕點以選取任務位置。'
+};
+const layerDefs = [
+  ['lines','等高線',true],['labels','高度標籤',true],['slopes','下坡箭頭',false],
+  ['grid','座標網格',false],['flow','水流方向',false],['basins','集水區色帶及分水嶺',false]
+];
+const layer = Object.fromEntries(layerDefs.map(([id,,active]) => [id,active]));
+const sliders = {
+  brushSize:v => v+' 格半徑',brushPower:v => v+'%',brushEdge:v => v+'%',
+  rainRate:v => v+'%',flowRate:v => Math.round(v*100)+'%',evapRate:v => v+'%',simRate:v => v+' 倍'
+};
+const settings = Object.fromEntries(Object.keys(sliders).map(id => [id,+$(id).value]));
+let scene = 'contour', mode = 'nature', tool = 'inspect', view = 2, paused = false, raining = false;
+let waterActive = false, lavaActive = false, snowActive = false, groundVersion = 0;
+let lineDirty = true, colorDirty = true, drawDirty = true, topologyDirty = false;
+let groundTime = -Infinity, topoTime = -Infinity, lastRaster = -Infinity, lastStatus = -Infinity;
+let contourInterval = 100, meters = 30, hover = null, selection = null, brush = null, pendingLine = null;
+let heightBase = null;
+let markers = [], profile = [], taskPoints = {}, taskResults = {}, taskQuestion = null, pinSequence = 0;
+const isBrush = key => ['raise','dig','smooth','flatten','rain','volcano','snow'].includes(key);
+const index = (x,y) => Math.round(limit(y,0,L))*N + Math.round(limit(x,0,L));
+const xy = i => ({x:i%N,y:Math.floor(i/N)});
+const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+const frame = () => {drawDirty = true;};
+function touchGround() {
+  groundVersion++;
+  lineDirty = colorDirty = drawDirty = topologyDirty = true;
+  groundTime = performance.now();
+}
+function sample(field, x, y) {
+  x = limit(x,0,L); y = limit(y,0,L);
+  const ix = Math.min(L-1,Math.floor(x)), iy = Math.min(L-1,Math.floor(y));
+  const i = iy*N+ix, u = x-ix, v = y-iy;
+  return (field[i]*(1-u)+field[i+1]*u)*(1-v)+(field[i+N]*(1-u)+field[i+N+1]*u)*v;
+}
+function slopeAt(i) {
+  const x=i%N, y=(i/N)|0;
+  const east=H[i+(x<L?1:0)]-H[i-(x?1:0)];
+  const south=H[i+(y<L?N:0)]-H[i-(y?N:0)];
+  return Math.atan(Math.hypot(east/((x===0||x===L?1:2)*meters*ASPECT),south/((y===0||y===L?1:2)*meters)))*180/Math.PI;
+}
+const channel = (v,variant) => .55+.085*Math.sin(7.4*v+variant*.57)+.18*(v-.55);
+const mound = (u,v,x,y,wx,wy) => Math.exp(-(((u-x)/wx)**2+((v-y)/wy)**2));
+function makeTerrain(key) {
+  const variant = ['contour','river','farm'].indexOf(key);
+  for (let y=0;y<N;y++) for (let x=0;x<N;x++) {
+    const u=x/L, v=y/L, i=y*N+x;
+    const fold=Math.sin(u*13+v*18)*Math.sin(v*14-u*11)*17+Math.sin(u*41+v*19)*Math.sin(v*23-u*12)*9;
+    const west = (variant===0?820:variant===1?692:640)*mound(u,v,.278-.035*variant,.32,.17,.26)
+               +340*mound(u,v,.195,.55,.17,.12)+320*mound(u,v,.445,.23,.115,.105);
+    const east = (variant===1?675:570)*mound(u,v,.765,.34+.09*variant,.157,.23)
+               +265*mound(u,v,.84,.68,.17,.133)+168*mound(u,v,.55,.59,.13,.155);
+    const lowHill = 190*mound(u,v,.30,.87,.17,.11)+124*mound(u,v,.15,.10,.12,.115);
+    const d = Math.abs(u-channel(v,variant));
+    const bed = 51+168*(1-v)**1.4+2*Math.sin(v*14)-7*mound(u,v,channel(.83,variant),.83,.07,.09);
+    const valley = Math.exp(-((d/(variant===2?.108:variant===1?.070:.047))**2));
+    const base = 89+100*(1-v)+west+east+lowHill+fold;
+    H[i] = Math.max(0,base*(1-valley)+bed*valley-13*Math.exp(-((d/.016)**2)));
+    if (variant===1 && d<.022 && v>.14 && v<.93) W[i] = 7* Math.max(0,1-d/.022);
+    if (variant===0 && v>.56 && v<.91 && d<.020) W[i] = 5.5*Math.max(0,1-d/.020);
+  }
+}
+// 每格沿最大下降坡度走向下游，直至邊界或內陸窪地。相鄰小出口併入同一個邊界區段。
+function updateBasins(now) {
+  const outlet = (side,pos) => COUNT+1+side*8+Math.min(7,Math.floor(pos/16));
+  downhill.fill(-1); basin.fill(0); basinSize.clear();
+  for (let y=0;y<N;y++) for(let x=0;x<N;x++) {
+    const i=y*N+x;
+    if(x===0||y===0||x===L||y===L) {
+      basin[i]=y===0?outlet(0,x):x===L?outlet(1,y):y===L?outlet(2,x):outlet(3,y);
+      continue;
+    }
+    let best=.0001;
+    for(let k=0;k<8;k++) {
+      const j=i+around[k];
+      const gradient=(H[i]-H[j])/Math.hypot(dx8[k]*ASPECT,dy8[k]);
+      if(gradient>best){best=gradient;downhill[i]=j;}
+    }
+    if(downhill[i]===-1) basin[i]=i+1;
+  }
+  const trail=[];
+  for(let i=0;i<COUNT;i++){
+    let j=i;
+    while(!basin[j]){trail.push(j);j=downhill[j];}
+    while(trail.length) basin[trail.pop()]=basin[j];
+    basinSize.set(basin[i],(basinSize.get(basin[i])||0)+1);
+  }
+  topoTime=now; topologyDirty=false;
+  if(layer.basins||layer.flow){lineDirty=true;colorDirty=true;}
+}
+function basinName(code) {
+  if(!code)return '—';
+  if(code>COUNT) {
+    const group=code-COUNT-1;
+    return ['北','東','南','西'][group>>3]+'側出口 '+((group%8)+1);
+  }
+  const point=xy(code-1);
+  return '窪地 '+String.fromCharCode(65+Math.floor(point.x/16))+(1+Math.floor(point.y/16));
+}
+function clearWater() {
+  W.fill(0);fx.fill(0);fy.fill(0);sediment.fill(0);
+  waterActive=false;raining=false;
+  updateRainButton(); colorDirty=lineDirty=true;frame();
+}
+function resetScene({blank=false,full=false}={}) {
+  H.fill(0); clearWater(); lava.fill(0); crust.fill(0); snow.fill(0);
+  lavaActive=snowActive=false;
+  if(!blank){makeTerrain(scene); waterActive=scene!=='farm';}
+  if(full||blank){markers=[];pinSequence=0;renderMarkList();}
+  brush=null;pendingLine=null;profile=[];hover=null;selection=null;setHeightBase(null);
+  taskPoints={};taskResults={};taskQuestion=null;
+  $('profilePanel').hidden=true;
+  if(full) {
+    paused=false;updatePause();
+    for(const id of ['snowMelt','erosion','deposit'])$(id).checked=false;
+    layer.basins=scene==='river';layer.flow=scene==='river';
+    $('layer-basins').checked=layer.basins;$('layer-flow').checked=layer.flow;
+  }
+  touchGround();updateBasins(performance.now());renderTasks();updateToolHint();resetCamera();
+}
+// 比較地面加水深的總高度。每條相鄰邊只計算一次，再同時更新各格水量。
+function moveFluid(field, isLava, advect) {
+  change.fill(0);
+  if(!isLava) {fx.fill(0);fy.fill(0);moved.fill(0);if(advect)sedimentChange.fill(0);}
+  const mobility=isLava?.16:settings.flowRate;
+  function transfer(i,j,dx,dy) {
+    const delta=H[i]+field[i]-H[j]-field[j];
+    if(Math.abs(delta)<.02)return;
+    const from=delta>0?i:j, to=delta>0?j:i;
+    const volume=Math.min(field[from]*.226,Math.abs(delta)*mobility*(dx?.17:.24));
+    if(volume<.00008)return;
+    change[from]-=volume;change[to]+=volume;
+    if(isLava)return;
+    const signed=delta>0?volume:-volume;
+    fx[i]+=dx*signed;fx[j]+=dx*signed;fy[i]+=dy*signed;fy[j]+=dy*signed;
+    moved[from]+=volume;
+    if(advect&&sediment[from]>.000001){
+      const cargo=sediment[from]*volume/field[from];
+      sedimentChange[from]-=cargo;sedimentChange[to]+=cargo;
+    }
+  }
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++) {
+    const i=y*N+x;
+    if(x<L&&(field[i]>.0008||field[i+1]>.0008))transfer(i,i+1,1,0);
+    if(y<L&&(field[i]>.0008||field[i+N]>.0008))transfer(i,i+N,0,1);
+    if(!isLava&&(x===0||y===0||x===L||y===L)&&field[i]>.0008){
+      const out=field[i]*.080*mobility;
+      change[i]-=out;
+      if(advect)sedimentChange[i]-=sediment[i]*out/field[i];
+      if(x===0)fx[i]-=out;if(x===L)fx[i]+=out;if(y===0)fy[i]-=out;if(y===L)fy[i]+=out;
+      moved[i]+=out;
+    }
+  }
+}
+function stepSimulation() {
+  let changeLand=false;
+  if(snowActive&&$('snowMelt').checked){
+    let remaining=false;
+    for(let i=0;i<COUNT;i++) if(snow[i]>.001) {
+      const melt=Math.min(snow[i],.038+Math.max(0,780-H[i])*.00015);
+      snow[i]-=melt; W[i]+=melt; remaining||=snow[i]>.001;
+    }
+    snowActive=remaining; waterActive=true;colorDirty=true;
+  }
+  if(raining) {
+    const add=settings.rainRate*.0048;
+    for(let i=0;i<COUNT;i++)W[i]+=add;
+    waterActive=true;
+  }
+  if(waterActive){
+    const erode=$('erosion').checked, deposit=$('deposit').checked, evap=settings.evapRate*.00095;
+    moveFluid(W,false,true);
+    let wet=false;
+    for(let i=0;i<COUNT;i++){
+      const w=Math.max(0,W[i]+change[i]-evap);
+      W[i]=w<.002?0:w; wet||=W[i]>0;
+      sediment[i]=Math.max(0,sediment[i]+sedimentChange[i]);
+      if(erode&&moved[i]>.38&&H[i]>-80) {
+        const angle=slopeAt(i);
+        const cut=Math.min(H[i]+80,Math.max(0,angle-3)*moved[i]*.0011,.27);
+        H[i]-=cut;sediment[i]+=cut;changeLand||=cut>0;
+      }
+      if(deposit&&sediment[i]>.001&&moved[i]<.52&&H[i]<1500){
+        const fill=Math.min(1500-H[i],sediment[i],(.52-moved[i])*.24);
+        H[i]+=fill;sediment[i]-=fill;changeLand||=fill>0;
+      }
+    }
+    waterActive=wet;colorDirty=true;
+  }
+  if(lavaActive){
+    moveFluid(lava,true,false);
+    let molten=false;
+    for(let i=0;i<COUNT;i++) {
+      const amount=Math.max(0,lava[i]+change[i]), cool=Math.min(amount,.080+amount*.014);
+      crust[i]+=cool;lava[i]=amount-cool;molten||=lava[i]>.002;
+      if(cool>.001&&H[i]<1500){H[i]=Math.min(1500,H[i]+.22*cool);changeLand=true;}
+    }
+    lavaActive=molten;colorDirty=true;
+  }
+  if(changeLand)touchGround();
+}
+// 以圓形筆刷作用於高度圖。平滑先複製高度，避免同一筆刷內按掃描順序連鎖改動。
+function applyBrush(p) {
+  const radius=settings.brushSize, force=settings.brushPower/100, edge=settings.brushEdge/100;
+  const minX=Math.max(0,Math.floor(p.x-radius/ASPECT)),maxX=Math.min(L,Math.ceil(p.x+radius/ASPECT));
+  const minY=Math.max(0,Math.floor(p.y-radius)),maxY=Math.min(L,Math.ceil(p.y+radius));
+  const target=limit($('flatHeight').valueAsNumber||0,-80,1500);
+  let affectedLand=false, affectedFluid=false;
+  if(tool==='smooth')brushCopy.set(H);
+  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+    const d=Math.hypot((x-p.x)*ASPECT,y-p.y)/radius;
+    if(d>1 && !(x===Math.round(p.x)&&y===Math.round(p.y)))continue;
+    const falloff=1-edge*limit(d,0,1)**1.35, i=y*N+x, amount=force*falloff;
+    const old=H[i];
+    switch(tool) {
+      case 'raise': H[i]=Math.min(1500,old+amount*23);break;
+      case 'dig': H[i]=Math.max(-80,old-amount*23);break;
+      case 'smooth': {
+        const avg=(brushCopy[index(x-1,y)]+brushCopy[index(x+1,y)]+brushCopy[index(x,y-1)]+brushCopy[index(x,y+1)])/4;
+        H[i]+=(avg-old)*amount*.8;break;
+      }
+      case 'flatten': H[i]+=(target-old)*amount*.33;break;
+      case 'rain': W[i]+=settings.rainRate*.16*falloff;waterActive=affectedFluid=true;break;
+      case 'volcano': lava[i]+=(.4+amount*8)*(1-limit(d,0,.93));lavaActive=affectedFluid=true;break;
+      case 'snow': if(H[i]>=450){snow[i]+=amount*2.6;snowActive=affectedFluid=true;}break;
+    }
+    affectedLand||=old!==H[i];
+  }
+  if(affectedLand)touchGround();
+  if(affectedFluid){colorDirty=true;frame();}
+}
+const map2=$('map2'), map3=$('map3'), overlay=$('interaction');
+const context2=map2.getContext('2d',{alpha:false}), ink=overlay.getContext('2d');
+const source=document.createElement('canvas'), contours=document.createElement('canvas'), raster=document.createElement('canvas');
+source.width=contours.width=768; source.height=contours.height=468;
+raster.width=384;raster.height=234;
+const sourceInk=source.getContext('2d',{alpha:false}), contourInk=contours.getContext('2d'), rasterInk=raster.getContext('2d',{alpha:false});
+const imagePixels=rasterInk.createImageData(raster.width,raster.height);
+const PALETTES={
+  nature:[[0,'#b5c2a0'],[150,'#b8c795'],[300,'#91a878'],[450,'#739465'],[600,'#778759'],[750,'#9a9469'],[900,'#b8ab82'],[1100,'#e0d5b3'],[1500,'#f0e9cd']],
+  contour:[[0,'#f6f2e0'],[1500,'#f2eddb']],
+  bands:[[-80,'#8ec8a5'],[0,'#9bcc9d'],[150,'#b5d39b'],[300,'#d4dba4'],[450,'#f0d594'],[600,'#e6b67f'],[750,'#d49476'],[900,'#c99a9c'],[1100,'#e1c6d2'],[1300,'#efeff3']],
+  mono:[[0,'#ffffff'],[1500,'#ffffff']]
+};
+const unpack = hex => [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
+const cols=Object.fromEntries(Object.entries(PALETTES).map(([key,entries])=>{
+  const stops=entries.map(([h,hex])=>[h,unpack(hex)]), table=new Uint8Array(1581*3);
+  for(let h=-80;h<=1500;h++){
+    let low=0;
+    while(low<stops.length-1&&h>=stops[low+1][0])low++;
+    const [h0,c0]=stops[low], [h1,c1]=stops[Math.min(low+1,stops.length-1)];
+    const t=key==='bands'||h0===h1?0:limit((h-h0)/(h1-h0),0,1);
+    for(let k=0;k<3;k++)table[(h+80)*3+k]=c0[k]+(c1[k]-c0[k])*t;
+  }
+  return [key,table];
+}));
+const basinColors=[[211,181,85],[103,154,211],[184,116,181],[94,169,137],[208,133,99],[129,132,200],[74,174,176]];
+const colorIndex = id => ((Math.imul(id,31)^(id>>>5))>>>0)%basinColors.length;
+function blendRGB(c,r,g,b,t) {
+  c[0]+=(r-c[0])*t;c[1]+=(g-c[1])*t;c[2]+=(b-c[2])*t;
+}
+function paintRaster() {
+  const rw=raster.width,rh=raster.height, rgba=imagePixels.data;
+  const natural=mode==='nature', mono=mode==='mono', palette=cols[mode], c=[0,0,0];
+  for(let y=0;y<rh;y++){
+    const gy=y/(rh-1)*L, iy=Math.min(L-1,Math.floor(gy)), v=gy-iy;
+    for(let x=0;x<rw;x++){
+      const gx=x/(rw-1)*L, ix=Math.min(L-1,Math.floor(gx)), u=gx-ix, i=iy*N+ix, p=(y*rw+x)*4;
+      const h00=H[i], h01=H[i+1], h10=H[i+N], h11=H[i+N+1];
+      const h=(h00+(h01-h00)*u)*(1-v)+(h10+(h11-h10)*u)*v;
+      const off=(Math.round(h)+80)*3; c[0]=palette[off];c[1]=palette[off+1];c[2]=palette[off+2];
+      if(natural) {
+        const east=(h01-h00+(h11-h10-h01+h00)*v)/37, south=(h10-h00+(h11-h01-h10+h00)*u)/25;
+        const lit=limit((.46*east+.57*south+.72)/Math.hypot(1,east,south),0,1.0);
+        const grain=(((Math.imul(x+113,37531)^Math.imul(y+971,12491))>>>4)&15)*.31-2.3;
+        const shade=(lit-.72)*75+grain;
+        c[0]+=shade;c[1]+=shade;c[2]+=shade*.84;
+      }
+      const nearest=(v>.5?i+N:i)+(u>.5?1:0);
+      if(layer.basins&&(basinSize.get(basin[nearest])||0)>30&&!mono) {
+        const tint=basinColors[colorIndex(basin[nearest])];blendRGB(c,...tint,.30);
+      }
+      const s=sampleFast(snow,i,u,v);
+      const hard=sampleFast(crust,i,u,v), hot=sampleFast(lava,i,u,v);
+      const w=sampleFast(W,i,u,v);
+      if(s>.09)blendRGB(c,mono?223:249,mono?223:252,mono?223:248,limit(s*.47,.10,.97));
+      if(hard>.07)blendRGB(c,mono?90:81,mono?90:54,mono?90:48,limit(hard*.3,.08,.86));
+      if(w>.055) {
+        const xh=mono?((x+y)%8<2?129:210):15;
+        blendRGB(c,xh,mono?xh:139-Math.min(46,w*3),mono?xh:183-Math.min(34,w*2),limit(.18+w*.40,.20,.82));
+      }
+      if(hot>.045)blendRGB(c,mono?88:239,mono?88:80+Math.min(40,hot*4),mono?88:39,limit(hot*.6+.25,.28,.94));
+      rgba[p]=c[0];rgba[p+1]=c[1];rgba[p+2]=c[2];rgba[p+3]=255;
+    }
+  }
+  rasterInk.putImageData(imagePixels,0,0);
+}
+function sampleFast(field,i,u,v) {
+  return (field[i]*(1-u)+field[i+1]*u)*(1-v)+(field[i+N]*(1-u)+field[i+N+1]*u)*v;
+}
+const sx=x => x/L*source.width, sy=y => y/L*source.height;
+function arrow(ctx,x,y,dx,dy,len) {
+  const d=Math.hypot(dx,dy);
+  if(d===0)return;
+  const ux=dx/d,uy=dy/d,bx=x-len*.45*ux,by=y-len*.45*uy,ex=x+len*.55*ux,ey=y+len*.55*uy;
+  ctx.moveTo(bx,by);ctx.lineTo(ex,ey);
+  ctx.moveTo(ex-ux*len*.27-uy*len*.22,ey-uy*len*.27+ux*len*.22);ctx.lineTo(ex,ey);
+  ctx.lineTo(ex-ux*len*.27+uy*len*.22,ey-uy*len*.27-ux*len*.22);
+}
+function contourColor(bold) {
+  return mode==='mono'?(bold?'#171717':'#4b4b4b'):
+    mode==='nature'?(bold?'#3e4931d9':'#4d513eab'):(bold?'#64503bdc':'#755c4c9c');
+}
+function makeContourLines() {
+  const ctx=contourInk, w=source.width,h=source.height, labeled=new Map();
+  ctx.clearRect(0,0,w,h);
+  if(layer.grid) {
+    ctx.strokeStyle=mode==='mono'?'#60606072':'#28483e50';ctx.lineWidth=.8;ctx.setLineDash([4,4]);ctx.beginPath();
+    for(let i=0;i<=8;i++) {
+      const x=i*w/8,y=i*h/8;ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.moveTo(0,y);ctx.lineTo(w,y);
+    }
+    ctx.stroke();ctx.setLineDash([]);
+    ctx.font='700 11px Arial';ctx.fillStyle='#263e35';
+    for(let i=0;i<8;i++){ctx.fillText(String.fromCharCode(65+i),i*w/8+5,14);ctx.fillText(String(i+1),5,i*h/8+28);}
+  }
+  if(layer.lines) {
+    let low=Infinity, high=-Infinity;
+    for(let i=0;i<COUNT;i++){low=Math.min(low,H[i]);high=Math.max(high,H[i]);}
+    // 行進方格法：只在高低分界的格邊上插值，遇到鞍部時以格心判斷線段配對。
+    for(let z=(Math.floor(low/contourInterval)+1)*contourInterval;z<=high;z+=contourInterval){
+      const major=Math.round(z/contourInterval)%2===0;
+      ctx.lineWidth=major?1.42:.84;ctx.strokeStyle=contourColor(major);ctx.beginPath();
+      let bestScore=Infinity, label=null;
+      const preferredX=(.16+(((Math.imul(Math.round(z/contourInterval)+17,71)>>>0)%43)/64))*L;
+      const preferredY=(.14+(((Math.imul(Math.round(z/contourInterval)+12,29)>>>0)%29)/40))*L;
+      const px=new Float32Array(4),py=new Float32Array(4);
+      for(let y=0;y<L;y++)for(let x=0;x<L;x++){
+        const i=y*N+x, a=H[i], b=H[i+1], c=H[i+N+1], d=H[i+N];
+        const aa=a>=z,bb=b>=z,cc=c>=z,dd=d>=z;
+        if(aa===bb&&bb===cc&&cc===dd)continue;
+        let n=0;
+        if(aa!==bb){px[n]=x+(z-a)/(b-a);py[n++]=y;}
+        if(bb!==cc){px[n]=x+1;py[n++]=y+(z-b)/(c-b);}
+        if(cc!==dd){px[n]=x+(z-d)/(c-d);py[n++]=y+1;}
+        if(dd!==aa){px[n]=x;py[n++]=y+(z-a)/(d-a);}
+        if(n===2){ctx.moveTo(sx(px[0]),sy(py[0]));ctx.lineTo(sx(px[1]),sy(py[1]));}
+        if(n===4){
+          const j=((a+b+c+d)*.25>=z)===aa?1:3;
+          ctx.moveTo(sx(px[0]),sy(py[0]));ctx.lineTo(sx(px[j]),sy(py[j]));
+          ctx.moveTo(sx(px[2]),sy(py[2]));ctx.lineTo(sx(px[4-j]),sy(py[4-j]));
+        }
+        if(layer.labels && (major||contourInterval>=100) && x>6&&y>8&&x<L-8&&y<L-9){
+          const score=(x-preferredX)**2+(y-preferredY)**2;
+          if(score<bestScore){bestScore=score;label={x:sx((px[0]+px[1])*.5),y:sy((py[0]+py[1])*.5)};}
+        }
+      }
+      ctx.stroke();
+      if(label)labeled.set(z,label);
+    }
+  }
+  if(layer.basins) {
+    ctx.beginPath();ctx.lineWidth=1.4;ctx.setLineDash([4,3]);ctx.strokeStyle=mode==='mono'?'#1b1b1b':'#493466cf';
+    const sizeable=id => (basinSize.get(id)||0)>32;
+    for(let y=1;y<L;y++)for(let x=1;x<L;x++){
+      const i=y*N+x,a=basin[i];
+      if(!sizeable(a))continue;
+      if(a!==basin[i+1]&&sizeable(basin[i+1])) {ctx.moveTo(sx(x+.5),sy(y-.5));ctx.lineTo(sx(x+.5),sy(y+.5));}
+      if(a!==basin[i+N]&&sizeable(basin[i+N])) {ctx.moveTo(sx(x-.5),sy(y+.5));ctx.lineTo(sx(x+.5),sy(y+.5));}
+    }
+    ctx.stroke();ctx.setLineDash([]);
+  }
+  if(layer.slopes) {
+    ctx.beginPath();ctx.lineWidth=1.1;ctx.strokeStyle=mode==='mono'?'#232323':'#82482af3';
+    for(let y=10;y<L-5;y+=12)for(let x=8;x<L-5;x+=11) {
+      const i=y*N+x, dx=(H[i-1]-H[i+1])/ASPECT, dy=H[i-N]-H[i+N];
+      const slope=slopeAt(i);
+      if(slope>3)arrow(ctx,sx(x),sy(y),dx,dy,7+Math.min(15,slope*.35));
+    }
+    ctx.stroke();
+  }
+  ctx.font='750 11px "Noto Sans CJK HK", "PingFang HK", "Microsoft JhengHei", Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.strokeStyle=mode==='mono'?'#fff':'#f6f0d6';ctx.fillStyle=mode==='mono'?'#151515':'#323f27';
+  ctx.lineWidth=3.4;ctx.lineJoin='round';
+  const used=[];
+  for(const [z,p] of [...labeled].reverse()){
+    if(used.some(q=>Math.hypot((q.x-p.x)/30,(q.y-p.y)/17)<1))continue;
+    ctx.strokeText(z,p.x,p.y);ctx.fillText(z,p.x,p.y);used.push(p);
+  }
+  if(layer.labels&&!layer.lines) {
+    let highest=0,lowest=0;
+    for(let i=1;i<COUNT;i++){if(H[i]>H[highest])highest=i;if(H[i]<H[lowest])lowest=i;}
+    for(const i of new Set([highest,lowest])){
+      const p=xy(i),x=limit(sx(p.x),18,w-18),y=limit(sy(p.y),9,h-9),label='▲ '+Math.round(H[i]);
+      ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
+    }
+  }
+}
+function paintFlow(ctx) {
+  const wetGroups=[[],[]];
+  for(let y=6;y<L-3;y+=7)for(let x=5;x<L-3;x+=7) {
+    const i=y*N+x, wet=W[i]>.1, d=downhill[i];
+    const moving=wet&&Math.hypot(fx[i],fy[i])>.018;
+    if(moving){wetGroups[0].push([x,y,fx[i]*ASPECT,fy[i]]);continue;}
+    if(!wet&&d>=0&&(x+y)%2){const p=xy(d);wetGroups[1].push([x,y,(p.x-x)*ASPECT,p.y-y]);}
+  }
+  wetGroups.forEach((data,j)=>{
+    ctx.beginPath();ctx.lineWidth=j?1:1.45;
+    ctx.strokeStyle=mode==='mono'?(j?'#6669':'#171717'):(j?'#1f677d7c':'#073c65');
+    for(const [x,y,dx,dy] of data)arrow(ctx,sx(x),sy(y),dx,dy,j?11:15);
+    ctx.stroke();
+  });
+}
+function composeMap() {
+  if(colorDirty)paintRaster();
+  if(lineDirty)makeContourLines();
+  sourceInk.imageSmoothingEnabled=true;
+  sourceInk.drawImage(raster,0,0,source.width,source.height);
+  if(layer.flow)paintFlow(sourceInk);
+  sourceInk.drawImage(contours,0,0);
+  colorDirty=lineDirty=false;
+  gpu.textureDirty=true;frame();
+}
+const gpu={gl:null,tried:false,ready:false,textureDirty:true,meshVersion:-1};
+const camera={yaw:.38,pitch:.88,zoom:1,panX:0,panY:0};
+let viewport={w:1,h:1,dpr:1}, cam3=null;
+const baseHeight=-.075, zFactor=.00060;
+const vecSub=(a,b)=>a.map((n,i)=>n-b[i]);
+const vecDot=(a,b)=>a.reduce((sum,n,i)=>sum+n*b[i],0);
+const vecCross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function vecNorm(a){const len=Math.hypot(...a);return a.map(n=>n/len);}
+function fitMap() {
+  const {w,h}=viewport, fit=Math.min(w/ASPECT,h), cover=Math.max(w/ASPECT,h);
+  const unit=(fit+(cover-fit)*(w/h<1?.08:.35))*camera.zoom;
+  return {w:unit*ASPECT,h:unit,x:(w-unit*ASPECT)*.5+camera.panX,y:(h-unit)*.5+camera.panY};
+}
+function makeCamera() {
+  const {w,h}=viewport, ratio=w/h;
+  const radius=2.35*Math.max(1,1.32/ratio)**.72/camera.zoom;
+  const target=[0,.16,0];
+  const eye=[Math.sin(camera.yaw)*Math.cos(camera.pitch)*radius,
+    target[1]+Math.sin(camera.pitch)*radius,Math.cos(camera.yaw)*Math.cos(camera.pitch)*radius];
+  const forward=vecNorm(vecSub(target,eye)), right=vecNorm(vecCross(forward,[0,1,0])), up=vecCross(right,forward);
+  return {eye,forward,right,up,tan:Math.tan(.62/2),ratio};
+}
+function worldPoint(p,lift=0){
+  return [(p.x/L-.5)*ASPECT,sample(H,p.x,p.y)*zFactor+lift,p.y/L-.5];
+}
+function project3(p) {
+  const {eye,forward,right,up,tan,ratio}=cam3;
+  const rel=vecSub(p,eye),d=vecDot(rel,forward);
+  if(d<=.03)return null;
+  return {x:viewport.w*(.5+vecDot(rel,right)/(2*d*tan*ratio)),y:viewport.h*(.5-vecDot(rel,up)/(2*d*tan)),depth:d};
+}
+function project(p,lift=0) {
+  if(view===3)return project3(worldPoint(p,lift));
+  const a=fitMap();
+  return {x:a.x+p.x/L*a.w,y:a.y+p.y/L*a.h};
+}
+// 以視線和格網高度場相交，將 3D 畫面上的指標還原成對應地圖位置。
+function pick(x,y) {
+  if(view===2){
+    const a=fitMap(),u=(x-a.x)/a.w,v=(y-a.y)/a.h;
+    if(u<0||u>1||v<0||v>1)return null;
+    return {x:u*L,y:v*L};
+  }
+  if(!cam3)return null;
+  const {eye,forward,right,up,tan,ratio}=cam3;
+  const px=(2*x/viewport.w-1)*tan*ratio, py=(1-2*y/viewport.h)*tan;
+  const dir=vecNorm(forward.map((v,i)=>v+right[i]*px+up[i]*py));
+  let start=.03,end=15;
+  for(const [axis,min,max] of [[0,-ASPECT/2,ASPECT/2],[1,baseHeight,1500*zFactor+.02],[2,-.5,.5]]){
+    if(Math.abs(dir[axis])<.000001){if(eye[axis]<min||eye[axis]>max)return null;continue;}
+    const d0=(min-eye[axis])/dir[axis],d1=(max-eye[axis])/dir[axis];
+    start=Math.max(start,Math.min(d0,d1));end=Math.min(end,Math.max(d0,d1));
+  }
+  if(end<start)return null;
+  function at(t) {
+    const x=(.5+(eye[0]+dir[0]*t)/ASPECT)*L,y=(.5+eye[2]+dir[2]*t)*L;
+    return {x,y,gap:eye[1]+dir[1]*t-sample(H,x,y)*zFactor};
+  }
+  let prev=start, before=at(start);
+  if(before.gap<-.004)return null;
+  for(let j=1;j<=116;j++){
+    let far=start+(end-start)*j/116;
+    if(at(far).gap<=0){
+      for(let k=0;k<9;k++){const mid=(prev+far)*.5;if(at(mid).gap>0)prev=mid;else far=mid;}
+      const p=at((prev+far)*.5);
+      return {x:limit(p.x,0,L),y:limit(p.y,0,L)};
+    }
+    prev=far;
+  }
+  return null;
+}
+function createGPU() {
+  gpu.tried=true;
+  try {
+    const gl=map3.getContext('webgl',{antialias:true,alpha:false,depth:true,preserveDrawingBuffer:true}) ||
+      map3.getContext('experimental-webgl',{antialias:true,alpha:false,depth:true,preserveDrawingBuffer:true});
+    if(!gl)return false;
+    const program=gl.createProgram();
+    const shaders=[
+      [gl.VERTEX_SHADER,`
+        attribute vec3 a_position;
+        attribute vec2 a_uv;
+        attribute float a_side;
+        uniform vec3 u_eye, u_right, u_up, u_front;
+        uniform vec2 u_lens;
+        varying vec2 v_uv;
+        varying float v_side;
+        void main(){
+          vec3 rel = a_position - u_eye;
+          float d = dot(rel, u_front);
+          gl_Position = vec4(dot(rel,u_right)/u_lens.x,dot(rel,u_up)/u_lens.y,1.004*d-.062,d);
+          v_uv = a_uv; v_side = a_side;
+        }`],
+      [gl.FRAGMENT_SHADER,`
+        precision mediump float;
+        uniform sampler2D u_map;
+        uniform float u_mono;
+        varying vec2 v_uv;
+        varying float v_side;
+        void main(){
+          vec3 tex = texture2D(u_map,v_uv).rgb;
+          vec3 edge = mix(vec3(.26,.31,.24),vec3(.49,.49,.45),u_mono);
+          gl_FragColor=vec4(mix(tex,edge,v_side),1.);
+        }`]
+    ];
+    for(const [type,code] of shaders){
+      const shader=gl.createShader(type);gl.shaderSource(shader,code);gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))return false;
+      gl.attachShader(program,shader);
+    }
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))return false;
+    gl.useProgram(program);
+    const uni=Object.fromEntries(['eye','right','up','front','lens','mono'].map(x=>[x,gl.getUniformLocation(program,'u_'+x)]));
+    const buffer=gl.createBuffer(), indices=gl.createBuffer(), texture=gl.createTexture();
+    const m=(navigator.hardwareConcurrency<=4||matchMedia('(pointer:coarse)').matches)?80:N;
+    const border=[];
+    for(let i=0;i<m;i++)border.push([i,0]);
+    for(let i=1;i<m;i++)border.push([m-1,i]);
+    for(let i=m-2;i>=0;i--)border.push([i,m-1]);
+    for(let i=m-2;i>0;i--)border.push([0,i]);
+    const mesh=new Float32Array((m*m+border.length*2)*6);
+    const idx=[];
+    for(let y=0;y<m-1;y++)for(let x=0;x<m-1;x++) {
+      const q=y*m+x;idx.push(q,q+m,q+1,q+1,q+m,q+m+1);
+    }
+    for(let n=0;n<border.length;n++){
+      const a=m*m+n*2,b=m*m+((n+1)%border.length)*2;
+      idx.push(a,a+1,b,b,a+1,b+1);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,mesh.byteLength,gl.DYNAMIC_DRAW);
+    for(const [name,num,offset] of [['position',3,0],['uv',2,12],['side',1,20]]){
+      const a=gl.getAttribLocation(program,'a_'+name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,num,gl.FLOAT,false,24,offset);
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+    gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.enable(gl.DEPTH_TEST);
+    Object.assign(gpu,{gl,uni,m,border,mesh,count:idx.length,ready:true,meshVersion:-1,textureDirty:true});
+    return true;
+  } catch {return false;}
+}
+function draw3D(){
+  const {gl,uni,m,border,mesh}=gpu;
+  if(!gl||gl.isContextLost())return;
+  if(gpu.meshVersion!==groundVersion){
+    let k=0;
+    function vertex(x,y,side,bottom=false){
+      const u=x/(m-1), v=y/(m-1);
+      mesh[k++]=(u-.5)*ASPECT;mesh[k++]=bottom?baseHeight:sample(H,u*L,v*L)*zFactor;
+      mesh[k++]=v-.5;mesh[k++]=u;mesh[k++]=v;mesh[k++]=side;
+    }
+    for(let y=0;y<m;y++)for(let x=0;x<m;x++)vertex(x,y,0);
+    for(const [x,y] of border){vertex(x,y,.72);vertex(x,y,1,true);}
+    gl.bufferSubData(gl.ARRAY_BUFFER,0,mesh);
+    gpu.meshVersion=groundVersion;
+  }
+  if(gpu.textureDirty){
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+    gpu.textureDirty=false;
+  }
+  const {eye,right,up,forward,tan,ratio}=cam3;
+  gl.viewport(0,0,map3.width,map3.height);
+  if(mode==='mono')gl.clearColor(1,1,1,1);else gl.clearColor(.85,.90,.82,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniform3fv(uni.eye,eye);gl.uniform3fv(uni.right,right);gl.uniform3fv(uni.up,up);gl.uniform3fv(uni.front,forward);
+  gl.uniform2f(uni.lens,tan*ratio,tan);gl.uniform1f(uni.mono,mode==='mono'?1:0);
+  gl.drawElements(gl.TRIANGLES,gpu.count,gl.UNSIGNED_SHORT,0);
+}
+function resize(){
+  const rect=$('stage').getBoundingClientRect(), dpr=Math.min(1.65,window.devicePixelRatio||1);
+  if(rect.width<2||rect.height<2)return;
+  viewport={w:rect.width,h:rect.height,dpr};
+  for(const c of [map2,map3,overlay]){
+    c.width=Math.round(rect.width*dpr);c.height=Math.round(rect.height*dpr);
+  }
+  frame();drawProfile();
+}
+function setView(next, options={}){
+  const {silent=false,keepTool=false}=options;
+  if(next===3&&!gpu.ready){
+    if(gpu.tried||!createGPU()){
+      $('viewNotice').hidden=false;$('viewNotice').textContent='此瀏覽器無法啟用 WebGL。可繼續使用俯視地圖及所有模擬工具。';
+      $('view3').disabled=true;return;
+    }
+  }
+  view=next;map3.hidden=next!==3;map2.hidden=next!==2;
+  $('view2').setAttribute('aria-pressed',String(next===2));$('view3').setAttribute('aria-pressed',String(next===3));
+  $('rotateLeft').hidden=$('rotateRight').hidden=next!==3;
+  $('viewNotice').hidden=next===2||silent;
+  if(next===3)$('viewNotice').textContent='拖曳旋轉地形。垂直起伏已放大，比例尺為圖心附近的約數。';
+  resetCamera();
+  if(!keepTool)setTool('inspect');
+}
+map3.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();gpu.ready=false;gpu.tried=false;setView(2,{keepTool:true});
+  $('viewNotice').hidden=false;$('viewNotice').textContent='3D 顯示暫時中斷，已切換至俯視地圖。';
+});
+map3.addEventListener('webglcontextrestored',()=>{$('view3').disabled=false;gpu.tried=false;});
+function resetCamera(){Object.assign(camera,{yaw:.38,pitch:.88,zoom:1,panX:0,panY:0});frame();}
+function zoom(factor,x=viewport.w/2,y=viewport.h/2){
+  const old=camera.zoom;camera.zoom=limit(old*factor,view===2?.62:.62,view===2?4:2.2);
+  if(view===2){
+    const scale=camera.zoom/old;
+    camera.panX=limit(camera.panX*scale+(x-viewport.w/2)*(1-scale),-viewport.w*camera.zoom*.75,viewport.w*camera.zoom*.75);
+    camera.panY=limit(camera.panY*scale+(y-viewport.h/2)*(1-scale),-viewport.h*camera.zoom*.8,viewport.h*camera.zoom*.8);
+  }
+  frame();
+}
+function updateMapFurniture(){
+  let pixelsPerMeter;
+  if(view===2)pixelsPerMeter=fitMap().h/(L*meters);
+  else {
+    const a=project3([0,.12,-.025]),b=project3([0,.12,.025]),c=project3([-.025,.12,0]),d=project3([.025,.12,0]);
+    pixelsPerMeter=(a&&b&&c&&d)?(dist(a,b)+dist(c,d))/2/(.05*L*meters):0;
+  }
+  if(pixelsPerMeter>0){
+    const max=85/pixelsPerMeter;
+    const power=10**Math.floor(Math.log10(max));
+    const nice=(max/power>=5?5:max/power>=2?2:1)*power;
+    $('scaleBar').style.width=nice*pixelsPerMeter+'px';
+    $('scaleText').textContent=(view===3?'約 ':'')+(nice>=1000?(nice/1000)+' 公里':nice+' 米');
+  }
+  const heading=view===3?-camera.yaw:0, compass=$('compass');
+  compass.style.setProperty('--compass-angle',heading+'rad');
+  const labels=[compass.querySelector('.north'),compass.querySelector('.east'),compass.querySelector('.south'),compass.querySelector('.west')];
+  for(let k=0;k<4;k++){
+    const el=labels[k], a=heading+k*Math.PI/2;
+    if(view===2){el.style.cssText='';continue;}
+    el.style.cssText='display:block;inset:auto;left:'+(30.5+23*Math.sin(a))+'px;top:'+(30.5-23*Math.cos(a))+'px;translate:-50% -50%;transform:none;';
+  }
+}
+function paintScreen(){
+  const {w,h,dpr}=viewport;
+  if(view===3){cam3=makeCamera();draw3D();}
+  else {
+    const a=fitMap();
+    context2.setTransform(dpr,0,0,dpr,0,0);
+    context2.fillStyle=mode==='mono'?'#fff':'#d9e2d2';context2.fillRect(0,0,w,h);
+    if(mode!=='mono'&&(a.w<w-1||a.h<h-1)){
+      context2.fillStyle='#a1b39e55';
+      for(let y=12;y<h;y+=15)for(let x=12;x<w;x+=15)context2.fillRect(x,y,1.2,1.2);
+      context2.strokeStyle='#506b507a';context2.strokeRect(a.x-.5,a.y-.5,a.w+1,a.h+1);
+    }
+    context2.imageSmoothingEnabled=true;context2.drawImage(source,a.x,a.y,a.w,a.h);
+  }
+  ink.setTransform(dpr,0,0,dpr,0,0);ink.clearRect(0,0,w,h);
+  drawAnnotations();updateMapFurniture();drawDirty=false;
+}
+function mapLabel(text,x,y,fill='#273e33',offset=0){
+  ink.font='750 12px "Noto Sans CJK HK", "PingFang HK", "Microsoft JhengHei", Arial';ink.textAlign='center';ink.textBaseline='middle';
+  ink.lineWidth=3.5;ink.lineJoin='round';ink.strokeStyle='#fffcef';ink.fillStyle=fill;
+  ink.strokeText(text,x,y+offset);ink.fillText(text,x,y+offset);
+}
+function lineOnMap(a,b,color,width,dashes=[]){
+  ink.beginPath();ink.strokeStyle=color;ink.lineWidth=width;ink.setLineDash(dashes);
+  const pieces=view===3?Math.max(2,Math.ceil(dist(a,b)/1.2)):1;
+  let first=true;
+  for(let n=0;n<=pieces;n++){
+    const t=n/pieces,p=project({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t},.009);
+    if(!p){first=true;continue;}
+    if(first){ink.moveTo(p.x,p.y);first=false;}else ink.lineTo(p.x,p.y);
+  }
+  ink.stroke();ink.setLineDash([]);
+}
+function markerDot(p,text,fill='#1b5746'){
+  const a=project(p,.012);
+  if(!a)return;
+  ink.beginPath();ink.arc(a.x,a.y,10,0,Math.PI*2);ink.fillStyle=fill;ink.fill();ink.lineWidth=1.7;ink.strokeStyle='#fffef2';ink.stroke();
+  ink.textAlign='center';ink.textBaseline='middle';ink.fillStyle='#fff';ink.font='750 11px "Noto Sans CJK HK", "PingFang HK", "Microsoft JhengHei", Arial';
+  ink.fillText(text,a.x,a.y+.5);
+}
+function drawAnnotations() {
+  const mono=mode==='mono';
+  for(const mark of markers){
+    const feature=features[mark.type], color=mono?'#222':feature.color;
+    if(mark.b){
+      lineOnMap(mark.a,mark.b,'#fff7dfeb',5);
+      lineOnMap(mark.a,mark.b,color,2.7,mark.type==='road'?[6,4]:[]);
+      const mid=project({x:(mark.a.x+mark.b.x)*.5,y:(mark.a.y+mark.b.y)*.5},.012);
+      if(mid)mapLabel(feature.name,mid.x,mid.y,color,-9);
+      if(tool==='move'){markerDot(mark.a,'•',color);markerDot(mark.b,'•',color);}
+    }else if(mark.type==='text'){
+      const a=project(mark.a,.014);
+      if(a)mapLabel(mark.text,a.x,a.y,mono?'#111':feature.color);
+    }else markerDot(mark.a,feature.symbol,color);
+  }
+  if(pendingLine) {
+    if(hover)lineOnMap(pendingLine,hover,mono?'#222':features[tool].color,2,[6,4]);
+    markerDot(pendingLine,'起');
+  }
+  if(profile.length){
+    if(profile.length===2){lineOnMap(profile[0],profile[1],'#fffdf1',4.8);lineOnMap(profile[0],profile[1],mono?'#222':'#653a86',2.2,[5,4]);}
+    markerDot(profile[0],'甲',mono?'#222':'#633b82');
+    if(profile[1])markerDot(profile[1],'乙',mono?'#222':'#633b82');
+  }
+  if(heightBase)markerDot(heightBase,'基',mono?'#222':'#31604a');
+  for(const [id,p] of Object.entries(taskPoints)){
+    markerDot(p,id.slice(-1),taskResults[id]?.ok?'#27613c':'#7b5131');
+  }
+  const p=hover||selection;
+  if(p&&isBrush(tool)) {
+    ink.beginPath();
+    const d=settings.brushSize;
+    let count=0;
+    for(let n=0;n<=48;n++){
+      const a=n*Math.PI/24, q=project({x:limit(p.x+Math.cos(a)*d/ASPECT,0,L),y:limit(p.y+Math.sin(a)*d,0,L)},.012);
+      if(q){if(count++)ink.lineTo(q.x,q.y);else ink.moveTo(q.x,q.y);}
+    }
+    ink.strokeStyle='#28473cef';ink.lineWidth=3.2;ink.stroke();ink.strokeStyle='#fff8dc';ink.lineWidth=1.5;ink.setLineDash([4,3]);ink.stroke();ink.setLineDash([]);
+  }else if(p){
+    const c=project(p,.012);
+    if(c){
+      ink.beginPath();ink.moveTo(c.x-6,c.y);ink.lineTo(c.x+6,c.y);ink.moveTo(c.x,c.y-6);ink.lineTo(c.x,c.y+6);
+      ink.lineWidth=3.5;ink.strokeStyle='#fffdf2';ink.stroke();ink.lineWidth=1.4;ink.strokeStyle='#203e33';ink.stroke();
+    }
+  }
+}
+function readPoint(){
+  const p=hover||selection;
+  $('relativeRead').hidden=!p||!heightBase;
+  if(!p){
+    $('heightRead').textContent='—';$('slopeRead').textContent='—';$('waterRead').textContent='—';$('basinRead').textContent='—';
+    return;
+  }
+  const i=index(p.x,p.y), depth=W[i], f=Math.hypot(fx[i],fy[i]);
+  const height=sample(H,p.x,p.y);
+  $('heightRead').textContent=Math.round(height)+' 米';
+  if(heightBase){
+    const delta=Math.round(height-sample(H,heightBase.x,heightBase.y));
+    $('relativeRead').textContent='較基準 '+(delta>0?'+':'')+delta+' 米';
+  }
+  $('slopeRead').textContent=slopeAt(i).toFixed(1)+'°';
+  $('basinRead').textContent=basinName(basin[i]);
+  let status='乾地';
+  if(depth>.12){
+    let direction='';
+    if(f>.035){
+      const angle=Math.atan2(fx[i]*ASPECT,-fy[i])*4/Math.PI;
+      direction='向'+['北','東北','東','東南','南','西南','西','西北'][(Math.round(angle)+8)%8]+' ';
+    }
+    status=direction+(f>.035?'流動 ':'積水 ')+depth.toFixed(1)+' 米';
+  }
+  if(snow[i]>.05){
+    const snowStatus=$('snowMelt').checked?'融雪中':'積雪';
+    status=depth>.12?status+'・'+snowStatus:snowStatus;
+  }
+  if(lava[i]>.04)status='熔岩流 '+lava[i].toFixed(1)+' 米';
+  else if(crust[i]>.12&&depth<=.12&&snow[i]<=.05)status='凝固熔岩';
+  $('waterRead').textContent=status;
+}
+function drawProfile(){
+  if($('profilePanel').hidden)return;
+  const graph=$('profileChart'), info=$('profileInfo');
+  graph.hidden=profile.length<2;
+  if(profile.length<2){info.textContent=profile.length?'已選起點甲。請選擇終點乙。':'在地圖選擇起點甲及終點乙。';return;}
+  const [a,b]=profile, distance=Math.hypot((b.x-a.x)*ASPECT,b.y-a.y)*meters;
+  const rect=graph.getBoundingClientRect();
+  if(rect.width<40)return;
+  const dpr=Math.min(2,devicePixelRatio||1),w=rect.width,h=rect.height;
+  graph.width=Math.round(w*dpr);graph.height=Math.round(h*dpr);
+  const ctx=graph.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  const data=[];
+  for(let k=0;k<=126;k++)data.push(sample(H,a.x+(b.x-a.x)*k/126,a.y+(b.y-a.y)*k/126));
+  const low=Math.min(...data),high=Math.max(...data);
+  const rough=(high-low)/4||5, power=10**Math.floor(Math.log10(rough));
+  const stride=Math.max(5,(rough/power>5?10:rough/power>2?5:rough/power>1?2:1)*power);
+  const floor=Math.floor(low/stride)*stride,ceil=Math.max(floor+stride,Math.ceil(high/stride)*stride);
+  const left=51,right=w-21,top=15,bottom=h-32;
+  const chartX=t=>left+t*(right-left),chartY=z=>bottom-(z-floor)/(ceil-floor)*(bottom-top);
+  const fmt=value=>value>=1000?(value/1000).toFixed(2)+' 公里':Math.round(value)+' 米';
+  info.textContent='水平距離 '+fmt(distance)+' ／ 高度 '+Math.round(low)+' 至 '+Math.round(high)+' 米';
+  ctx.font='700 11px "Noto Sans CJK HK", "PingFang HK", "Microsoft JhengHei", Arial';ctx.fillStyle='#31433b';ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let z=floor;z<=ceil;z+=stride){const y=chartY(z);ctx.strokeStyle='#d9e2d6';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillText(z+' 米',left-6,y);}
+  ctx.beginPath();ctx.moveTo(left,bottom);data.forEach((z,k)=>ctx.lineTo(chartX(k/126),chartY(z)));ctx.lineTo(right,bottom);ctx.closePath();
+  ctx.fillStyle=mode==='mono'?'#ddd':'#cedfd1';ctx.fill();
+  ctx.strokeStyle=mode==='mono'?'#222':'#246449';ctx.lineWidth=2.2;ctx.beginPath();
+  data.forEach((z,k)=>{if(k)ctx.lineTo(chartX(k/126),chartY(z));else ctx.moveTo(left,chartY(z));});ctx.stroke();
+  ctx.fillStyle='#31433b';ctx.textAlign='left';ctx.fillText('甲　0 米',left,bottom+15);
+  ctx.textAlign='right';ctx.fillText('乙　'+fmt(distance),right,bottom+15);
+  graph.setAttribute('aria-label','從甲到乙的地形剖面。'+info.textContent);
+}
+function profilePoint(p){
+  $('profilePanel').hidden=false;
+  if(profile.length===2)profile=[];
+  if(profile.length===1&&dist(profile[0],p)<1){$('profileInfo').textContent='請選擇與起點甲不同的位置。';return;}
+  profile.push(p);drawProfile();frame();
+}
+function renderMarkList(){
+  const list=$('markList');list.replaceChildren();
+  for(const mark of markers){
+    const item=document.createElement('li'),label=document.createElement('span'),button=document.createElement('button');
+    label.textContent=mark.text||features[mark.type].name+' '+mark.id;
+    button.className='btn';button.type='button';button.textContent='移除';button.setAttribute('aria-label','移除 '+label.textContent);
+    button.addEventListener('click',()=>{markers=markers.filter(m=>m.id!==mark.id);renderMarkList();frame();});
+    item.append(label,button);list.append(item);
+  }
+}
+function markPoint(p){
+  const f=features[tool];
+  if(f.line&&!pendingLine){pendingLine=p;updateToolHint();frame();return;}
+  if(f.line&&dist(pendingLine,p)<1)return;
+  const text=tool==='text'?$('customLabel').value.trim():'';
+  if(tool==='text'&&!text){$('customLabel').focus();updateToolHint('請先輸入自訂標籤文字，再點選地圖。');return;}
+  markers.push({id:++pinSequence,type:tool,a:pendingLine||p,b:f.line?p:null,text});
+  pendingLine=null;renderMarkList();updateToolHint();frame();
+}
+function segmentDistance(x,y,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const t=limit(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+  return Math.hypot(x-a.x-t*dx,y-a.y-t*dy);
+}
+function findMarker(screen,p){
+  for(let i=markers.length-1;i>=0;i--){
+    const mark=markers[i], a=project(mark.a,.012),b=mark.b?project(mark.b,.012):null;
+    if(!a)continue;
+    if(dist(a,screen)<(mark.type==='text'?31:16))return {mark,end:'a',start:p};
+    if(b&&dist(b,screen)<16)return {mark,end:'b',start:p};
+    if(b){
+      if(view===2&&segmentDistance(screen.x,screen.y,a,b)<14)return {mark,end:'both',start:p};
+      if(view===3){
+        let prev=a;
+        for(let n=1;n<=16;n++){
+          const t=n/16,next=project({x:mark.a.x*(1-t)+mark.b.x*t,y:mark.a.y*(1-t)+mark.b.y*t},.012);
+          if(prev&&next&&segmentDistance(screen.x,screen.y,prev,next)<14)return {mark,end:'both',start:p};
+          prev=next;
+        }
+      }
+    }
+  }
+  return null;
+}
+function dragMarker(handle,p){
+  const {mark,end,start}=handle;
+  if(end==='both'){
+    const dx=limit(p.x-start.x,-Math.min(mark.a.x,mark.b.x),L-Math.max(mark.a.x,mark.b.x));
+    const dy=limit(p.y-start.y,-Math.min(mark.a.y,mark.b.y),L-Math.max(mark.a.y,mark.b.y));
+    mark.a={x:mark.a.x+dx,y:mark.a.y+dy};mark.b={x:mark.b.x+dx,y:mark.b.y+dy};handle.start={x:start.x+dx,y:start.y+dy};
+  }else mark[end]=p;
+  frame();
+}
+const taskChoice={};
+const scenarios={
+  contour:{
+    title:'認識等高線與地形',intro:'比較山頂、谷底與坡面。可先切換等高線模式，再用剖面驗證。',
+    items:[
+      {id:'c1',question:'在地圖選出最高點。',hint:'找圈內數字最高的閉合等高線。',explain:'等高線數字向中心遞增。可用海拔讀數確認附近的最高點。',check:i=>heightRank(i,true,25)},
+      {id:'c2',question:'在地圖選出最低點。',hint:'追蹤谷地由上游至出口，觀察海拔變化。',explain:'低處通常出現在谷底或出口。用海拔讀數比較數個候選位置。',check:i=>heightRank(i,false,12)},
+      {id:'c3',question:'同一幅圖上，哪一處通常最陡？',choices:['相鄰等高線最密的地方','相鄰等高線最疏的地方','海拔最高的任何地方'],answer:0,hint:'比較同樣高差所佔的水平距離。',explain:'等高線間距相同時，線越密代表同樣高差在越短的水平距離出現。'}
+    ]
+  },
+  river:{
+    title:'河流、集水區與氾濫',intro:'在山脊兩側局部降雨，開啟水流方向和分水嶺，比較雨水去向。',
+    items:[
+      {id:'r1',question:'選出一處較易氾濫的下游谷底。',hint:'看地圖下半部，尋找接近主河道的低地。',explain:'下游谷底低而平坦，河水超出河道時，附近低地優先被淹浸。',check:i=>{
+        const p=xy(i),v=p.y/L,riverX=channel(v,1);
+        return v>.60&&Math.abs(p.x/L-riverX)<.077&&H[i]<sample(H,riverX*L,p.y)+41;
+      }},
+      {id:'r2',question:'分水嶺兩側的雨水通常怎樣流動？',choices:['分別流入兩個集水區','垂直向上匯合','必定流到同一處低窪'],answer:0,hint:'沿著分水嶺兩側各自的下坡方向追蹤。',explain:'分水嶺常由山脊或較高地帶構成，兩側坡面通往不同集水區。'},
+      {id:'r3',question:'下游出現積水時，哪個解釋最合理？',choices:['雨水會沿坡向高處倒流','低地匯集上游來水，排水能力有限','所有雨量會即時蒸發'],answer:1,hint:'比較流入低地的水與同一時間排出的水。',explain:'流入量大於排出量時，低地的積水會加深或向周圍擴展。'}
+    ]
+  },
+  farm:{
+    title:'選擇合適的農業用地',intro:'比較陡坡、谷底和較緩的河谷兩側，找一處適合一般耕作的地方。',
+    items:[
+      {id:'f1',question:'選出靠近水源、坡度不超過 16°，又比河道高至少 5 米的位置。',hint:'由河道向兩側移動數格，再看海拔與坡度。',explain:'可在寬闊河谷兩側尋找緩坡。高於河道有助降低日常小幅漲水帶來的風險。',check:i=>{
+        const p=xy(i),v=p.y/L,d=Math.abs(p.x/L-channel(v,2));
+        const relative=H[i]-sample(H,channel(v,2)*L,p.y);
+        return v>.35&&v<.94&&d>.022&&d<.14&&relative>=5&&relative<=150&&slopeAt(i)<=16&&W[i]<.8;
+      }},
+      {id:'f2',question:'比較河谷農地時，應優先檢查哪三項？',choices:['地圖顏色、指南針、標籤字數','坡度、水源、氾濫風險','山頂高度、地圖經緯、道路名稱'],answer:1,hint:'考慮整地、灌溉和暴雨後的情況。',explain:'緩坡有利耕作，鄰近水源有利灌溉，地勢太低則容易受氾濫影響。'},
+      {id:'f3',question:'如要連接聚落與農地，哪條路通常較易興建？',choices:['反覆橫過最密的等高線','貼近河床最低處','沿較平緩的坡面，避開容易氾濫的低地'],answer:2,hint:'可用剖面比較路線高差。',explain:'平緩路線通常可減少挖填工程。避開容易氾濫的低地也可降低道路中斷風險。'}
+    ]
+  }
+};
+function heightRank(i,max,tolerance){
+  const current=H[i];
+  for(const h of H)if(max?h-current>tolerance:current-h>tolerance)return false;
+  return true;
+}
+function makeButton(label, action){
+  const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.addEventListener('click',action);return b;
+}
+function renderTasks(){
+  const panel=$('panel-tasks'), set=scenarios[scene];
+  panel.replaceChildren();
+  const h=document.createElement('h2'),intro=document.createElement('p'),prog=document.createElement('div'),bar=document.createElement('progress');
+  const total=set.items.length, completed=set.items.filter(q=>taskResults[q.id]?.ok).length;
+  h.className='task-title';h.textContent=set.title;
+  intro.className='help';intro.textContent=set.intro;
+  prog.className='task-progress';prog.textContent='已答對 '+completed+'／'+total+' 題';
+  bar.max=total;bar.value=completed;bar.setAttribute('aria-label','任務完成進度');prog.append(bar);
+  panel.append(h,intro,prog);
+  set.items.forEach((q,j)=>{
+    const item=document.createElement('section'),title=document.createElement('h3'),hint=document.createElement('p'),feedback=document.createElement('p');
+    item.className='task';title.textContent=(j+1)+'　'+q.question;item.append(title);
+    if(q.choices){
+      q.choices.forEach((value,k)=>{
+        const label=document.createElement('label'),radio=document.createElement('input');
+        label.className='answer';radio.type='radio';radio.name='choice-'+q.id;radio.checked=taskChoice[q.id]===k;
+        radio.addEventListener('change',()=>{taskChoice[q.id]=k;});
+        label.append(radio,document.createTextNode(value));item.append(label);
+      });
+    }else{
+      item.append(makeButton(taskPoints[q.id]?'重選地圖位置':'到地圖選點',()=>{
+        taskQuestion=q.id;setTool('task');overlay.focus({preventScroll:true});
+        if(matchMedia('(max-width:760px)').matches)$('stage').scrollIntoView({block:'center'});
+      }));
+    }
+    const check=makeButton('檢查答案',()=>{
+      if(q.choices&&taskChoice[q.id]===undefined||!q.choices&&!taskPoints[q.id]){
+        feedback.className='feedback bad';
+        feedback.textContent=q.choices?'請先選擇一個答案。':'請先在地圖選擇位置。';
+        return;
+      }
+      const p=taskPoints[q.id];
+      taskResults[q.id]={ok:q.choices?taskChoice[q.id]===q.answer:q.check(index(p.x,p.y)),checked:true};
+      renderTasks();frame();$('answer-'+q.id)?.focus({preventScroll:true});
+    });
+    check.id='answer-'+q.id;check.style.marginInlineStart=q.choices?'0':'5px';item.append(check);
+    hint.className='hint';hint.textContent='提示：'+q.hint;item.append(hint);
+    feedback.className='feedback';feedback.setAttribute('role','status');
+    if(taskPoints[q.id]&&!taskResults[q.id])feedback.textContent='已選取位置，可檢查答案。';
+    if(taskResults[q.id]?.checked){
+      const ok=taskResults[q.id].ok;
+      feedback.classList.toggle('bad',!ok);
+      feedback.textContent=(ok?'答對了。':'可以再試一次。')+($('hideAnswers').checked?'':' '+q.explain);
+    }else if(!$('hideAnswers').checked)feedback.textContent='解析：'+q.explain;
+    item.append(feedback);panel.append(item);
+  });
+}
+function createToolCards(container,defs,group='tool') {
+  const parent=$(container);
+  for(const [id,label,glyph] of defs){
+    const button=document.createElement('button');
+    button.type='button';button.className='tool';button.setAttribute('aria-pressed','false');
+    button.dataset[group]=id;
+    const symbol=document.createElement('span');symbol.className='tool-symbol';symbol.setAttribute('aria-hidden','true');
+    if(icons[glyph])symbol.innerHTML=svg(glyph,true);else symbol.textContent=glyph;
+    button.append(symbol,document.createTextNode(label));parent.append(button);
+    button.addEventListener('click',()=>group==='mode'?setMode(id):setTool(id));
+  }
+}
+createToolCards('terrainTools',terrainTools);
+createToolCards('waterTools',waterTools);
+createToolCards('displayModes',modes,'mode');
+createToolCards('markTools',Object.entries(features).map(([id,data])=>[id,data.name,data.symbol]));
+for(const [id,label] of [['move','移動標示'],['remove','移除標示']]){
+  const action=makeButton(label,()=>setTool(id));action.dataset.tool=id;$('markActions').append(action);
+}
+for(const [id,text,active] of layerDefs){
+  const label=document.createElement('label'), input=document.createElement('input');
+  label.className='check';input.type='checkbox';input.id='layer-'+id;input.checked=active;
+  label.append(input,document.createTextNode(text));$('layers').append(label);
+  input.addEventListener('change',()=>{
+    layer[id]=input.checked;
+    if(id==='basins'||id==='flow')updateBasins(performance.now());
+    lineDirty=colorDirty=true;renderLegend();
+  });
+}
+for(const [id,fmt] of Object.entries(sliders)){
+  const input=$(id), out=$(id+'Out');
+  const sync=()=>{settings[id]=+input.value;out.textContent=fmt(settings[id]);frame();};
+  input.addEventListener('input',sync);sync();
+}
+const tabs=[...document.querySelectorAll('[role="tab"]')];
+function setTab(tab,focus=false){
+  for(const candidate of tabs) {
+    const on=candidate===tab;
+    candidate.setAttribute('aria-selected',String(on));candidate.tabIndex=on?0:-1;
+    $(candidate.getAttribute('aria-controls')).hidden=!on;
+  }
+  if(focus)tab.focus();
+}
+for(const [i,tab] of tabs.entries()){
+  tab.addEventListener('click',()=>setTab(tab));
+  tab.addEventListener('keydown',e=>{
+    const positions={ArrowLeft:(i+tabs.length-1)%tabs.length,ArrowRight:(i+1)%tabs.length,Home:0,End:tabs.length-1};
+    if(!(e.key in positions))return;
+    e.preventDefault();setTab(tabs[positions[e.key]],true);
+  });
+}
+function updateToolHint(custom){
+  const f=features[tool];
+  $('actionHint').textContent=custom||(
+    f?(f.line?(pendingLine?'請點選線段終點。':'請在地圖點選線段起點。'):'輕點地圖以放置'+f.name+'。'):descriptions[tool]
+  );
+}
+function setTool(key){
+  if(key!==tool){pendingLine=null;brush=null;}
+  tool=key;
+  document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
+  overlay.style.cursor=tool==='inspect'?'grab':tool==='move'?'move':'crosshair';
+  if(tool==='profile'){$('profilePanel').hidden=false;drawProfile();}
+  updateToolHint();frame();
+}
+function setMode(key){
+  mode=key;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+  $('modeBadge').textContent=modes.find(x=>x[0]===mode)[1];
+  if(key==='contour'&&!layer.lines){layer.lines=true;$('layer-lines').checked=true;}
+  lineDirty=colorDirty=true;renderLegend();drawProfile();frame();
+}
+function renderLegend(){
+  const bands=$('bandLegend'), map=$('mapLegend'), land=$('featureLegend');
+  bands.replaceChildren();map.replaceChildren();land.replaceChildren();
+  const mono=mode==='mono';
+  const items=mode==='bands'?
+    PALETTES.bands.map(([h,hex],i,all)=>[i===0?'低於 0 米':i===all.length-1?h+' 米或以上':h+'–'+all[i+1][0]+' 米',hex]):
+    mode==='nature'?[['低地','#b8c795'],['中海拔','#799565'],['高地','#b8ab82'],['最高處','#e0d5b3']]:[];
+  for(const [label,color] of items){const s=document.createElement('span');s.style.background=color;s.textContent=label;bands.append(s);}
+  bands.hidden=items.length===0;
+  function legendItem(root,label,value,color){
+    const span=document.createElement('span'),swatch=document.createElement('span');
+    span.className='legend-item';swatch.setAttribute('aria-hidden','true');
+    if(value){swatch.textContent=value;swatch.style.color=color;swatch.style.fontWeight='850';}
+    else{swatch.className='swatch';swatch.style.background=color;}
+    span.append(swatch,document.createTextNode(label));root.append(span);
+  }
+  if(layer.lines)legendItem(map,'每 '+contourInterval+' 米','━',mono?'#242424':'#62583e');
+  if(layer.slopes)legendItem(map,'下坡方向','↘',mono?'#333':'#82482a');
+  if(layer.flow)legendItem(map,'水流／潛在流向','→',mono?'#333':'#1c6685');
+  if(layer.basins){
+    if(!mono)legendItem(map,'色帶標示集水區','','linear-gradient(90deg,#beb27d 50%,#94bbbd 50%)');
+    legendItem(map,'分水嶺','┄',mono?'#242424':'#493466');
+  }
+  legendItem(map,'模擬水體','',mono?'repeating-linear-gradient(135deg,#bbb 0 1px,#fff 1px 4px)':'#429bb5');
+  if(lavaActive||tool==='volcano')legendItem(map,'熔岩','',mono?'#565656':'#ee562b');
+  if(snowActive||tool==='snow')legendItem(map,'積雪','',mono?'#ddd':'#f9fbf8');
+  for(const f of Object.values(features))legendItem(land,f.name,f.symbol,mono?'#222':f.color);
+}
+function setHeightBase(point){
+  heightBase=point;
+  $('clearReference').disabled=!point;
+  $('referenceHelp').textContent=point?'已設基準。輕點或指向另一位置以比較高度。':'在地圖選點後，可將該點設為比較高度的基準。';
+  readPoint();frame();
+}
+function updateRainButton(){
+  const b=$('globalRain');b.setAttribute('aria-pressed',String(raining));
+  b.textContent=raining?'停止全域降雨':'開始全域降雨';
+}
+function updatePause(){
+  const b=$('pause');
+  b.setAttribute('aria-pressed',String(paused));b.innerHTML=svg(paused?'play':'pause',true)+(paused?'繼續':'暫停');
+  $('simStatus').dataset.paused=String(paused);
+  $('simStatusText').textContent=paused?'模擬已暫停':'模擬運行中';
+}
+function clearTaskChoices(){for(const key of Object.keys(taskChoice))delete taskChoice[key];}
+$('scenario').addEventListener('change',e=>{
+  scene=e.target.value;clearTaskChoices();resetScene({full:true});setTool('inspect');setTab($('tab-tasks'));renderLegend();
+});
+$('resetTerrain').addEventListener('click',()=>{clearTaskChoices();resetScene();renderLegend();});
+$('clearAll').addEventListener('click',()=>{clearTaskChoices();resetScene({blank:true});renderLegend();});
+$('profileClear').addEventListener('click',()=>{profile=[];drawProfile();frame();});
+$('globalRain').addEventListener('click',()=>{raining=!raining;updateRainButton();});
+$('drain').addEventListener('click',clearWater);
+$('pause').addEventListener('click',()=>{paused=!paused;updatePause();});
+$('teacherButton').addEventListener('click',()=>{
+  $('teacherPanel').hidden=!$('teacherPanel').hidden;
+  $('teacherButton').setAttribute('aria-expanded',String(!$('teacherPanel').hidden));
+});
+function closeTeacher(focus=false){
+  $('teacherPanel').hidden=true;$('teacherButton').setAttribute('aria-expanded','false');
+  if(focus)$('teacherButton').focus();
+}
+document.addEventListener('pointerdown',e=>{if(!$('teacherPanel').hidden&&!e.target.closest('.teacher-wrap'))closeTeacher();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('teacherPanel').hidden)closeTeacher(true);});
+$('hideAnswers').addEventListener('change',renderTasks);
+$('teacherMono').addEventListener('click',()=>setMode(mode==='mono'?'nature':'mono'));
+$('teacherReset').addEventListener('click',()=>{clearTaskChoices();resetScene({full:true});setTool('inspect');renderLegend();closeTeacher(true);});
+$('printMap').addEventListener('click',()=>{closeTeacher();window.print();});
+$('contourStep').addEventListener('change',e=>{contourInterval=+e.target.value;lineDirty=true;renderLegend();});
+$('mapScale').addEventListener('change',e=>{
+  meters=+e.target.value*12/10000;lineDirty=true;frame();drawProfile();readPoint();
+});
+$('heightReference').addEventListener('click',()=>{
+  if(selection)setHeightBase({...selection});
+  else $('referenceHelp').textContent='請先在地圖輕點或用方向鍵選取基準位置。';
+});
+$('clearReference').addEventListener('click',()=>setHeightBase(null));
+$('view2').addEventListener('click',()=>setView(2));
+$('view3').addEventListener('click',()=>setView(3));
+$('zoomOut').addEventListener('click',()=>zoom(1/1.24));
+$('zoomIn').addEventListener('click',()=>zoom(1.24));
+$('rotateLeft').addEventListener('click',()=>{camera.yaw-=.30;frame();});
+$('rotateRight').addEventListener('click',()=>{camera.yaw+=.30;frame();});
+$('resetView').addEventListener('click',resetCamera);
+$('returnToMap').addEventListener('click',()=>{ $('stage').scrollIntoView({block:'center'});overlay.focus({preventScroll:true}); });
+
+function clickMap(p,screen){
+  if(!p)return;
+  selection=p;
+  if(tool==='profile')profilePoint(p);
+  else if(features[tool])markPoint(p);
+  else if(tool==='remove'){
+    const found=findMarker(screen,p);
+    if(found){markers=markers.filter(m=>m!==found.mark);renderMarkList();}
+  }else if(tool==='task'&&taskQuestion){
+    taskPoints[taskQuestion]=p;delete taskResults[taskQuestion];taskQuestion=null;
+    setTool('inspect');renderTasks();
+  }
+  readPoint();frame();
+}
+const fingers=new Map();
+let gesture=null,pinch=null,mouseOver=false;
+function screenPoint(e){
+  const r=overlay.getBoundingClientRect();
+  return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+function pinchInfo(){
+  const [a,b]=fingers.values();
+  return {x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,span:dist(a,b)};
+}
+function paintStroke(p){
+  if(!brush||!p)return;
+  const from=brush.last;
+  if(from){
+    const length=Math.hypot((p.x-from.x)*ASPECT,p.y-from.y);
+    const step=Math.max(.6,settings.brushSize*.33);
+    if(length<step)return;
+    const count=Math.min(24,Math.ceil(length/step));
+    for(let k=1;k<=count;k++)applyBrush({x:from.x+(p.x-from.x)*k/count,y:from.y+(p.y-from.y)*k/count});
+  }else applyBrush(p);
+  brush.last=p;brush.applied=true;brush.next=performance.now()+55;
+}
+overlay.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  overlay.focus({preventScroll:true});
+  const point=screenPoint(e);fingers.set(e.pointerId,point);
+  overlay.setPointerCapture(e.pointerId);
+  if(fingers.size>1){
+    pinch=pinchInfo();gesture=null;brush=null;hover=null;frame();return;
+  }
+  const p=pick(point.x,point.y);
+  hover=p;
+  gesture={id:e.pointerId,start:point,last:point,drag:false,handle:null};
+  if(tool==='move'&&p)gesture.handle=findMarker(point,p);
+  if(isBrush(tool)&&p) {
+    brush={point:p,last:null,applied:false,next:performance.now()+(e.pointerType==='touch'?88:0)};
+    if(e.pointerType!=='touch')paintStroke(p);
+  }
+  if(tool==='inspect')overlay.style.cursor='grabbing';
+  readPoint();frame();
+});
+overlay.addEventListener('pointermove',e=>{
+  const point=screenPoint(e);
+  if(fingers.has(e.pointerId))fingers.set(e.pointerId,point);
+  if(fingers.size>=2&&pinch){
+    const next=pinchInfo();
+    if(pinch.span>5)zoom(next.span/pinch.span,next.x,next.y);
+    if(view===2){camera.panX+=next.x-pinch.x;camera.panY+=next.y-pinch.y;}
+    pinch=next;frame();return;
+  }
+  const p=pick(point.x,point.y);hover=p;
+  if(!gesture){mouseOver=e.pointerType==='mouse';frame();return;}
+  if(gesture.id!==e.pointerId)return;
+  if(dist(point,gesture.start)>4)gesture.drag=true;
+  if(gesture.drag&&tool==='inspect'){
+    const dx=point.x-gesture.last.x,dy=point.y-gesture.last.y;
+    if(view===3){camera.yaw-=dx*.009;camera.pitch=limit(camera.pitch+dy*.007,.23,1.48);}
+    else {
+      camera.panX=limit(camera.panX+dx,-viewport.w*camera.zoom*.75,viewport.w*camera.zoom*.75);
+      camera.panY=limit(camera.panY+dy,-viewport.h*camera.zoom*.8,viewport.h*camera.zoom*.8);
+    }
+    hover=null;
+  }else if(gesture.handle&&p&&gesture.drag)dragMarker(gesture.handle,p);
+  if(brush){
+    brush.point=p;
+    if(p&&(brush.applied||performance.now()>=brush.next))paintStroke(p);
+    if(!p)brush.last=null;
+  }
+  gesture.last=point;frame();
+});
+function finishPointer(e,cancel=false){
+  fingers.delete(e.pointerId);
+  if(pinch){if(!fingers.size)pinch=null;frame();return;}
+  if(!gesture||gesture.id!==e.pointerId)return;
+  const point=screenPoint(e),p=pick(point.x,point.y);
+  if(!cancel){
+    if(brush&&p&&!brush.applied)paintStroke(p);
+    if(!gesture.drag&&!isBrush(tool))clickMap(p,point);
+    else if(p&&isBrush(tool))selection=p;
+  }
+  brush=null;gesture=null;
+  if(e.pointerType!=='mouse')hover=null;
+  if(tool==='inspect')overlay.style.cursor='grab';
+  frame();
+}
+overlay.addEventListener('pointerup',e=>finishPointer(e));
+overlay.addEventListener('pointercancel',e=>finishPointer(e,true));
+overlay.addEventListener('lostpointercapture',e=>finishPointer(e,true));
+overlay.addEventListener('pointerleave',()=>{if(!fingers.size){hover=null;mouseOver=false;frame();}});
+overlay.addEventListener('wheel',e=>{
+  e.preventDefault();const p=screenPoint(e);
+  zoom(Math.exp(-limit(e.deltaY,-180,180)*.0024),p.x,p.y);
+  hover=null;
+},{passive:false});
+overlay.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){pendingLine=null;brush=null;gesture=null;taskQuestion=null;setTool('inspect');return;}
+  const shifts={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+  if(e.key==='+'||e.key==='-'){e.preventDefault();zoom(e.key==='+'?1.24:1/1.24);return;}
+  if(!(e.key in shifts)&&e.key!=='Enter'&&e.key!==' ')return;
+  e.preventDefault();
+  const p=selection||{x:L*.5,y:L*.5};
+  if(e.key in shifts){
+    const [x,y]=shifts[e.key],step=e.shiftKey?5:1;
+    selection={x:limit(p.x+x*step,0,L),y:limit(p.y+y*step,0,L)};hover=null;
+  }else if(isBrush(tool))applyBrush(p);
+  else{const q=project(p);if(q)clickMap(p,q);}
+  frame();readPoint();
+});
+overlay.addEventListener('blur',()=>{if(!mouseOver&&!fingers.size){hover=null;frame();}});
+
+let printState=null;
+window.addEventListener('beforeprint',()=>{
+  if(printState)return;
+  printState={mode,view,camera:{...camera},paused,open:$('legend').open};
+  paused=true;$('legend').open=true;setView(2,{silent:true,keepTool:true});setMode('mono');
+  resize();composeMap();paintScreen();
+});
+window.addEventListener('afterprint',()=>{
+  if(!printState)return;
+  const prev=printState;printState=null;paused=prev.paused;$('legend').open=prev.open;
+  setView(prev.view,{keepTool:true});Object.assign(camera,prev.camera);setMode(prev.mode);
+  resize();frame();
+});
+new ResizeObserver(resize).observe($('stage'));
+
+// 模擬固定時間步進。水流更新與重新繪圖分開，靜止場景不重繪地圖。
+const renderPeriod=(navigator.hardwareConcurrency<=4||matchMedia('(pointer:coarse)').matches)?114:77;
+let lastTime=performance.now(),bucket=0,lastProfile=-Infinity,lastPaintedGround=-1;
+function animation(now){
+  const elapsed=Math.min(90,now-lastTime);
+  lastTime=now;
+  if(brush&&brush.point&&now>=brush.next){
+    applyBrush(brush.point);brush.last=brush.point;brush.applied=true;brush.next=now+55;
+  }
+  const active=raining||waterActive||lavaActive||snowActive&&$('snowMelt').checked;
+  if(!paused&&active){
+    bucket+=elapsed*settings.simRate;
+    let steps=0;
+    while(bucket>=47&&steps<4){stepSimulation();bucket-=47;steps++;}
+  }else bucket=0;
+  if(topologyDirty&&(now-groundTime>175||now-topoTime>900))updateBasins(now);
+  if((colorDirty||lineDirty)&&now-lastRaster>=renderPeriod){composeMap();lastRaster=now;}
+  if(drawDirty)paintScreen();
+  if(profile.length===2&&lastPaintedGround!==groundVersion&&now-lastProfile>130){
+    drawProfile();lastPaintedGround=groundVersion;lastProfile=now;
+  }
+  if(now-lastStatus>=100){readPoint();lastStatus=now;}
+  requestAnimationFrame(animation);
+}
+resetScene({full:true});
+selection={x:L*.55,y:L*.49};
+setTool('inspect');setMode('nature');resize();composeMap();paintScreen();readPoint();
+requestAnimationFrame(animation);
+</script>
+</body>
+</html>
