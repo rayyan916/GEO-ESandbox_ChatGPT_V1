@@ -11,7 +11,11 @@
    先選擇上方教學情境，再到「任務」作答。教師可隱藏答案解析、調整速度、暫停或列印黑白地圖。
 5. 地形為虛構教材。可在「顯示」以已點選的位置設定高度基準，逐點比較相對高度。坡度和坡面流向由格網推算。改變地圖比例尺會改變每格的水平距離和坡度。
    降雨、水深、熔岩、侵蝕和沉積採簡化模型，請用於概念演示。沙箱邊界開放排水，離開頁面後會重新開始。
-6. WebGL 不可用時會保留俯視圖及所有地圖、模擬和教學工具。鍵盤可用方向鍵選格、Enter 操作、Esc 取消。
+6. 「洪水」設定總雨量、時長與出口，觀察淹浸圖層和降雨／滲透／逕流量。「地表」可繪上不同材質，
+   比較相同降雨下的結果。地表的滲透率、蓄水容量與流動阻力均為教學用示例。
+7. 「檔案」可下載或載入場景 JSON，亦可匯出地圖 PNG。「教師模式」可逐步觀察降雨、匯流和挖低地形。
+   「任務」的「隨機挑戰」會依照當前地形、地表及降雨設定出題。
+8. WebGL 不可用時會保留俯視圖及所有地圖、模擬和教學工具。鍵盤可用方向鍵選格、Enter 操作、Esc 取消。
 -->
 <html lang="zh-Hant-HK">
 <head>
@@ -34,21 +38,37 @@
 @media(max-width:760px){.layout{grid-template-columns:1fr;padding:13px 10px 21px;gap:12px}.top-inner{padding:9px 12px;min-height:60px}.toolbox{margin-top:0}.brand-mark{width:36px;height:36px}.brand{gap:8px}.brand p{font-size:11px}.intro{margin-bottom:10px;align-items:center}.intro h2{font-size:22px}.intro p{font-size:12px}.intro select{font-size:12px;padding-inline:5px}.stage{height:clamp(315px,43vh,535px)}.map-head{min-height:54px;padding:6px 8px}.map-head .btn{padding:7px;min-height:40px}.map-head .row{gap:4px}.view-switch .svg{display:none}.metric{padding:7px 6px}.metric strong{font-size:13px}.metric small{font-size:10px}.legend-band span{font-size:10px}.tag,.scale-box{left:8px}.compass,.map-tools{right:8px}.map-return{display:inline-flex;margin:0 14px 11px}}
 @media(max-width:360px){.map-head .simstate{font-size:11px}.top-actions .btn .svg{display:none}.top-actions .btn{padding-inline:6px}.intro h2{font-size:20px}}
 @media print{body{background:white}.top-inner,.layout{display:block;padding:0}.brand-mark,.top-actions,.intro .select-wrap,.map-head,.map-tools,.notice,.toolbox,.profile-head button{display:none!important}.top,.map-card,.profile-box{box-shadow:none;border-color:#777}.stage{height:130mm;break-inside:avoid}.map-card,.profile-box{break-inside:avoid}.intro{margin:10px 0}.legend summary{list-style:none}.print-only{display:block;font-size:11px}.legend{padding:5px}}
+.file-menu{position:relative}.file-menu .teacher-pop{width:220px}.file-menu .teacher-pop .btn{width:100%;justify-content:start;margin-bottom:4px}.popover-heading{margin:0 0 7px;font-size:14px}.profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.profile-stats .metric,.flood-stats .metric{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:var(--soft)}.profile-stats strong,.flood-stats strong{font-size:13px}.profile-canvas-wrap{position:relative}.flood-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}.flood-status,.demo-status{min-height:36px;padding:9px;border-radius:8px;background:var(--soft);color:var(--teal-dark);font-size:13px;margin:8px 0}.flood-status progress,.demo-status progress{display:block;accent-color:var(--teal);width:100%;height:11px;margin-top:5px}.cover-key{display:grid;gap:4px;grid-template-columns:1fr 1fr;padding:0;margin:9px 0;list-style:none;font-size:12px}.cover-key li{display:flex;align-items:start;gap:4px}.cover-key li .swatch{flex:none;margin-top:3px}.student-nav{margin-bottom:13px}.step-actions{gap:6px}.step-actions .btn{padding-inline:8px}.toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);z-index:20;border-radius:8px;padding:10px 15px;background:var(--teal-dark);color:white;box-shadow:var(--shadow);font-size:13px}.metric .relative{overflow-wrap:anywhere}.tabs{overflow:visible}.tab{min-width:0;white-space:nowrap}.profile-box canvas{height:204px}
+@media(max-width:760px){.profile-stats .metric{padding:5px}.profile-stats strong{font-size:12px}.top-actions{gap:4px}.top-actions .btn{padding-inline:6px}.file-menu .teacher-pop{right:0}.teacher-pop{max-height:calc(100dvh - 90px);overflow:auto}}
+@media(max-width:385px){.brand h1{font-size:16px}.brand-mark{width:29px;height:29px}.top-actions .btn .svg{display:none}.tab{font-size:10px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="top-inner">
   <div class="brand"><div class="brand-mark" data-icon="brand"></div><div><h1>地理科電子沙箱</h1><p>香港中學地理科</p></div></div>
-  <div class="top-actions"><div class="teacher-wrap">
+  <div class="top-actions"><div class="file-menu">
+    <button type="button" class="btn" id="fileButton" aria-expanded="false" aria-controls="filePanel"><i data-icon="file"></i>檔案</button>
+    <div class="teacher-pop" id="filePanel" hidden>
+      <button class="btn" id="saveJson">儲存場景 JSON</button>
+      <button class="btn" id="openJson">載入場景 JSON</button>
+      <button class="btn" id="savePng">匯出地圖 PNG</button>
+      <input id="loadJson" type="file" accept=".json,application/json" hidden>
+    </div>
+  </div><div class="teacher-wrap">
     <button type="button" id="teacherButton" class="btn" aria-expanded="false" aria-controls="teacherPanel"><i data-icon="sliders"></i>教師模式</button>
     <div id="teacherPanel" class="teacher-pop" hidden>
       <h2>課堂示範</h2>
       <label class="check"><input id="hideAnswers" type="checkbox" checked>隱藏答案解析</label>
       <label class="slider" for="simRate">模擬速度 <output id="simRateOut"></output><input id="simRate" type="range" min="0.25" max="2" step="0.25" value="1"></label>
       <div class="row"><button class="btn" id="teacherMono">切換黑白</button><button class="btn" id="teacherReset">重設場景</button><button class="btn" id="printMap">列印地圖</button></div>
+      <div class="rule"></div><h3 class="popover-heading">逐步示範</h3>
+      <div id="demoStatus" class="demo-status" role="status"></div>
+      <div class="row step-actions"><button class="btn primary" id="demoNext">下一步</button><button class="btn" id="demoPlay">自動播放</button><button class="btn" id="demoReset" disabled>還原示範前</button></div>
+      <p class="help">依序播放降雨、匯流和挖低地形。示範採用「洪水」頁的降雨設定。</p>
     </div>
   </div></div>
 </div></header>
+<div id="noticeToast" class="toast" role="status" hidden></div>
 <main class="layout">
 <section class="workspace" aria-label="互動地形圖">
   <div class="intro"><div><h2>互動地形圖</h2><p>塑造地形，觀察水流，練習地圖閱讀。</p></div>
@@ -71,7 +91,7 @@
   </div>
   <p id="viewNotice" class="notice" role="status" hidden></p>
   <div class="metrics" aria-label="地圖觀察數據">
-    <div class="metric"><small>海拔高度</small><strong id="heightRead">—</strong><small id="relativeRead" class="relative" hidden></small></div><div class="metric"><small>坡度</small><strong id="slopeRead">—</strong></div><div class="metric"><small>水文狀態</small><strong id="waterRead">—</strong></div><div class="metric"><small>集水區</small><strong id="basinRead">—</strong></div>
+    <div class="metric"><small>海拔高度</small><strong id="heightRead">—</strong><small id="relativeRead" class="relative" hidden></small></div><div class="metric"><small>坡度</small><strong id="slopeRead">—</strong></div><div class="metric"><small>水文狀態</small><strong id="waterRead">—</strong><small id="coverRead" class="relative"></small></div><div class="metric"><small>集水區</small><strong id="basinRead">—</strong></div>
   </div>
   <details class="legend" id="legend" open><summary>地圖圖例</summary>
     <div id="bandLegend" class="legend-line legend-band"></div>
@@ -79,13 +99,22 @@
     <div id="featureLegend" class="legend-line"></div>
     <p class="print-only">觀察記錄　姓名 ______________　班別 ________　日期 ____________</p>
   </details></div>
-  <section class="profile-box" id="profilePanel" hidden><div class="profile-head"><h2>地形剖面圖</h2><button id="profileClear" class="btn">清除剖面線</button></div><p id="profileInfo">在地圖選擇起點甲及終點乙。</p><canvas id="profileChart" role="img" aria-label="地形剖面圖" hidden></canvas></section>
+  <section class="profile-box" id="profilePanel" hidden><div class="profile-head"><h2>地形剖面圖</h2><button id="profileClear" class="btn">清除剖面線</button></div><p id="profileInfo">在地圖選擇起點甲及終點乙。</p>
+    <div id="profileStats" class="profile-stats" hidden>
+      <div class="metric"><small>最高點</small><strong id="profileHigh"></strong></div>
+      <div class="metric"><small>最低點</small><strong id="profileLow"></strong></div>
+      <div class="metric"><small>最陡一段</small><strong id="profileSteep"></strong></div>
+    </div>
+    <div class="profile-canvas-wrap"><canvas id="profileChart" tabindex="0" role="img" aria-label="地形剖面圖" aria-describedby="profileTrack" hidden></canvas></div>
+    <p id="profileTrack" hidden></p></section>
 </section>
 <aside class="toolbox" aria-label="沙箱工具">
   <div class="tool-head"><h2>沙箱工具</h2><i data-icon="sliders"></i></div>
   <div class="tabs" role="tablist" aria-label="工具分類">
     <button class="tab" id="tab-terrain" role="tab" aria-selected="true" aria-controls="panel-terrain"><i data-icon="mountain"></i>地形</button>
     <button class="tab" id="tab-water" role="tab" aria-selected="false" aria-controls="panel-water" tabindex="-1"><i data-icon="drop"></i>水文</button>
+    <button class="tab" id="tab-flood" role="tab" aria-selected="false" aria-controls="panel-flood" tabindex="-1"><i data-icon="flood"></i>洪水</button>
+    <button class="tab" id="tab-cover" role="tab" aria-selected="false" aria-controls="panel-cover" tabindex="-1"><i data-icon="ground"></i>地表</button>
     <button class="tab" id="tab-display" role="tab" aria-selected="false" aria-controls="panel-display" tabindex="-1"><i data-icon="layers"></i>顯示</button>
     <button class="tab" id="tab-mark" role="tab" aria-selected="false" aria-controls="panel-mark" tabindex="-1"><i data-icon="pin"></i>標示</button>
     <button class="tab" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1"><i data-icon="checklist"></i>任務</button>
@@ -115,6 +144,35 @@
     <label class="check"><input id="deposit" type="checkbox">模擬沉積</label>
     <p class="help">積雪可在海拔 450 米以上添加。低窪可積水，水流可由沙箱邊界流走。顏色較深代表積水較深。</p>
   </div>
+  <div id="panel-flood" class="panel" role="tabpanel" aria-labelledby="tab-flood" hidden>
+    <p class="section-label">洪水實驗</p>
+    <label class="line-input">總降雨量（毫米）<input id="floodAmount" type="number" min="10" max="1500" step="5" value="250"></label>
+    <label class="line-input">降雨時間（分鐘）<input id="floodMinutes" type="number" min="5" max="360" step="1" value="50"></label>
+    <label class="line-input">排水方式<select id="outletMode"><option value="custom">指定排水口</option><option value="open">開放邊界</option></select></label>
+    <div class="row"><button class="btn" id="placeOutlet" data-tool="outlet" aria-pressed="false"><i data-icon="pin"></i>在地圖設定排水口</button><button class="btn" id="resetOutlet">重設排水口</button></div>
+    <div class="rule"></div>
+    <label class="line-input">淹浸水深門檻<select id="floodThreshold"><option value="0.015">1.5 厘米</option><option value="0.03" selected>3 厘米</option><option value="0.08">8 厘米</option><option value="0.20">20 厘米</option></select></label>
+    <label class="check"><input id="showFlood" type="checkbox" checked>顯示淹浸範圍</label>
+    <div class="row"><button class="btn primary" id="startFlood">開始新實驗</button><button class="btn" id="stopFlood" disabled>停止降雨</button></div>
+    <div class="flood-status"><span id="floodStatus" role="status"></span><progress id="floodProgress" max="1" value="0" aria-label="降雨進度"></progress></div>
+    <div class="flood-stats" aria-label="洪水實驗數據">
+      <div class="metric"><small>累積降雨</small><strong id="floodRainRead">—</strong></div>
+      <div class="metric"><small>平均滲透量</small><strong id="floodSoilRead">—</strong></div>
+      <div class="metric"><small>平均未滲透水量</small><strong id="floodRunoffRead">—</strong></div>
+      <div class="metric"><small>目前淹浸面積</small><strong id="floodAreaRead">—</strong></div>
+      <div class="metric"><small>最高積水深度</small><strong id="floodDeepRead">—</strong></div>
+      <div class="metric"><small>平均排出量</small><strong id="floodOutRead">—</strong></div>
+    </div>
+    <p class="help">新實驗由乾地開始。斜線突出達水深門檻的低窪或匯流區，淡藍表示地表薄層水流。面積按目前比例尺計算。</p>
+  </div>
+  <div id="panel-cover" class="panel" role="tabpanel" aria-labelledby="tab-cover" hidden>
+    <p class="section-label">繪製土地覆蓋</p><div class="cards" id="coverTools"></div>
+    <label class="slider" for="coverBrush">筆刷大小 <output id="coverBrushOut"></output><input type="range" id="coverBrush" min="1" max="26" value="8"></label>
+    <label class="check"><input id="showCover" type="checkbox" checked>顯示地表圖層</label>
+    <p class="help">按住或拖曳以改變地表。下列滲透率是教學示例，土壤逐漸飽和後便會產生更多逕流。</p>
+    <ul class="cover-key" id="coverKey"></ul>
+    <div class="rule"></div><div class="row"><button class="btn" id="clearCover">清除地表覆蓋</button></div>
+  </div>
   <div id="panel-display" class="panel" role="tabpanel" aria-labelledby="tab-display" hidden>
     <p class="section-label">底圖模式</p><div class="cards" id="displayModes"></div>
     <div class="rule"></div>
@@ -135,7 +193,10 @@
     <p class="help">道路及河流需選擇兩點。移動標示時可拖曳端點或整條線。</p>
     <ul id="markList" class="tag-list" aria-label="已放置的標示"></ul>
   </div>
-  <div id="panel-tasks" class="panel" role="tabpanel" aria-labelledby="tab-tasks" hidden></div>
+  <div id="panel-tasks" class="panel" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+    <div class="view-switch student-nav" aria-label="任務模式"><button id="scenarioTasks" aria-pressed="true">情境任務</button><button id="randomTasks" aria-pressed="false">隨機挑戰</button></div>
+    <div id="scenarioContent"></div><div id="randomContent" hidden></div>
+  </div>
   <p class="map-action-hint" id="actionHint">在地圖按住或拖曳來塑造地形。</p>
   <button id="returnToMap" type="button" class="btn map-return"><i data-icon="map"></i>返回地圖</button>
 </aside>
@@ -145,6 +206,9 @@
 const $ = id => document.getElementById(id);
 const limit = (v, min, max) => Math.max(min, Math.min(max, v));
 const icons = {
+  file:'<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h8"/>',
+  flood:'<path d="M2 15c2.5-3 4.5 3 7 0s4.5 3 7 0 4 2 6 0M2 20c2.5-3 4.5 3 7 0s4.5 3 7 0 4 2 6 0M4 10l5-6 5 6"/>',
+  ground:'<path d="M3 18h18M5 14h14m-12-5h10m-8-4h6M7 18l2-4m6 4 2-4"/>',
   brand:'<path d="M2 17 8 7l4 6 3-4 7 8M2 21h20M10 4l2-2 2 2"/>',
   mountain:'<path d="m2 19 6-11 4 6 3-5 7 10zM6 12l2 2 2-2"/>',
   drop:'<path d="M12 3C9 8 5 11 5 15a7 7 0 0 0 14 0c0-4-4-7-7-12zM8 15a4 4 0 0 0 4 4"/>',
@@ -201,7 +265,8 @@ const descriptions = {
   profile:'選擇地圖上的起點甲，再選擇終點乙。',rain:'點擊或按住地圖，在筆刷範圍內降雨。',
   volcano:'點擊或按住地圖，釋出會沿坡流動及凝固的熔岩。',snow:'在海拔 450 米以上按住或拖曳以積雪。',
   move:'按住標示拖曳。拉動線段端點可調整長度與方向。',remove:'點擊地圖上的標示以移除。',
-  task:'在地圖輕點以選取任務位置。'
+  task:'在地圖輕點以選取任務位置。',outlet:'輕點地圖放置排水口。建議選在谷底或下游低地。',
+  challenge:'輕點地圖標出你的預測位置。'
 };
 const layerDefs = [
   ['lines','等高線',true],['labels','高度標籤',true],['slopes','下坡箭頭',false],
@@ -220,7 +285,7 @@ let groundTime = -Infinity, topoTime = -Infinity, lastRaster = -Infinity, lastSt
 let contourInterval = 100, meters = 30, hover = null, selection = null, brush = null, pendingLine = null;
 let heightBase = null;
 let markers = [], profile = [], taskPoints = {}, taskResults = {}, taskQuestion = null, pinSequence = 0;
-const isBrush = key => ['raise','dig','smooth','flatten','rain','volcano','snow'].includes(key);
+const isBrush = key => key in coverKeys || ['raise','dig','smooth','flatten','rain','volcano','snow'].includes(key);
 const index = (x,y) => Math.round(limit(y,0,L))*N + Math.round(limit(x,0,L));
 const xy = i => ({x:i%N,y:Math.floor(i/N)});
 const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -236,11 +301,11 @@ function sample(field, x, y) {
   const i = iy*N+ix, u = x-ix, v = y-iy;
   return (field[i]*(1-u)+field[i+1]*u)*(1-v)+(field[i+N]*(1-u)+field[i+N+1]*u)*v;
 }
-function slopeAt(i) {
+function slopeAt(i, terrain=H, cellMeters=meters) {
   const x=i%N, y=(i/N)|0;
-  const east=H[i+(x<L?1:0)]-H[i-(x?1:0)];
-  const south=H[i+(y<L?N:0)]-H[i-(y?N:0)];
-  return Math.atan(Math.hypot(east/((x===0||x===L?1:2)*meters*ASPECT),south/((y===0||y===L?1:2)*meters)))*180/Math.PI;
+  const east=terrain[i+(x<L?1:0)]-terrain[i-(x?1:0)];
+  const south=terrain[i+(y<L?N:0)]-terrain[i-(y?N:0)];
+  return Math.atan(Math.hypot(east/((x===0||x===L?1:2)*cellMeters*ASPECT),south/((y===0||y===L?1:2)*cellMeters)))*180/Math.PI;
 }
 const channel = (v,variant) => .55+.085*Math.sin(7.4*v+variant*.57)+.18*(v-.55);
 const mound = (u,v,x,y,wx,wy) => Math.exp(-(((u-x)/wx)**2+((v-y)/wy)**2));
@@ -300,17 +365,135 @@ function basinName(code) {
   const point=xy(code-1);
   return '窪地 '+String.fromCharCode(65+Math.floor(point.x/16))+(1+Math.floor(point.y/16));
 }
+// 地表參數是示範數值。滲透率及可蓄水量以毫米表示，流動係數用來近似地表阻力。
+const surfaces=[
+  {name:'裸地',id:'bare',mark:'土',color:'#aa9273',rate:12,capacity:38,flow:.85},
+  {name:'森林',id:'wood',mark:'林',color:'#155b36',rate:48,capacity:120,flow:.50},
+  {name:'農地',id:'crop',mark:'田',color:'#8a7726',rate:24,capacity:68,flow:.68},
+  {name:'道路',id:'street',mark:'路',color:'#555d72',rate:1,capacity:5,flow:.98},
+  {name:'房屋',id:'house',mark:'屋',color:'#994a41',rate:0,capacity:0,flow:.94},
+  {name:'混凝土地面',id:'concrete',mark:'坪',color:'#757787',rate:0,capacity:0,flow:1}
+];
+const coverKeys=Object.fromEntries(surfaces.map((g,i)=>['cover-'+g.id,i]));
+const cover=new Uint8Array(COUNT), soil=grid(), exits=grid();
+const EPS_WATER=.000001, FLOOD_STEP=1;
+const newFlood=()=>({started:false,rainOn:false,elapsed:0,minutes:0,totalMm:0,rainMm:0,soilM:0,outM:0});
+let flood=newFlood(), outlet=null, outletMode='custom', showFlood=true, showCover=true, floodThreshold=.03;
+let outletDrawn=false,coverLegendDirty=false;
+const floodAngles=grid();
+let floodAngleVersion=-1,floodAngleScale=0;
+function updateFloodAngles(){
+  if(floodAngleVersion===groundVersion&&floodAngleScale===meters)return;
+  for(let i=0;i<COUNT;i++)floodAngles[i]=slopeAt(i);
+  floodAngleVersion=groundVersion;floodAngleScale=meters;
+}
+// 淹浸圖層突出水量集中的緩坡和窪地。陡坡上流動的薄層會以淡藍顯示。
+function ponded(depth, angle, threshold, rainfall){
+  return depth>=threshold&&(angle<=5||
+    angle<=15&&depth>=Math.max(.06,threshold,1.15*rainfall*.001));
+}
+
+function defaultOutlet(){
+  const y=L-2;
+  let best=index(L*.54,y);
+  for(let x=8;x<L-8;x++){
+    const i=index(x,y);
+    if(H[i]<H[best])best=i;
+  }
+  return xy(best);
+}
+function updateOutlets(){
+  // 指定出口有約三格半徑。開放邊界時，周界可把水排離沙箱。
+  exits.fill(0);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const i=y*N+x;
+    if(outletMode==='open'){
+      if(!x||!y||x===L||y===L)exits[i]=.080;
+    }else if(outlet){
+      const d=Math.hypot((x-outlet.x)*ASPECT,y-outlet.y);
+      if(d<3.3)exits[i]=.088*(1-d/4.2);
+    }
+  }
+}
+function selectOutlet(p, drawn=true){
+  outlet=xy(index(p.x,p.y));outletDrawn=drawn;
+  updateOutlets();frame();
+}
+function floodParameters(){
+  return {
+    amount:limit($('floodAmount').valueAsNumber||250,10,1500),
+    minutes:Math.round(limit($('floodMinutes').valueAsNumber||50,5,360))
+  };
+}
+function startFlood({autoplay=true}={}){
+  const savedOutlet=outlet||defaultOutlet(), showOutlet=outletDrawn;
+  clearWater();
+  const {amount,minutes}=floodParameters();
+  $('floodAmount').value=amount;$('floodMinutes').value=minutes;
+  flood={...newFlood(),started:true,rainOn:true,totalMm:amount,minutes};
+  selectOutlet(savedOutlet,showOutlet);
+  showFlood=true;$('showFlood').checked=true;
+  if(autoplay){paused=false;updatePause();}
+  updateFloodPanel(true);colorDirty=true;renderLegend();frame();
+}
+function stopFloodRain(){
+  flood.rainOn=false;
+  updateFloodPanel(true);
+}
+function updateFloodPanel(force=false){
+  const active=!$('panel-flood').hidden;
+  if(!force&&!active)return;
+  const status=flood.started?(flood.rainOn?
+    (paused?'已暫停降雨':'降雨中')+' · '+Math.floor(flood.elapsed)+'／'+flood.minutes+' 分鐘':
+    (paused?'已暫停 · 觀察積水':'降雨已停止 · 觀察積水與排水')):'選擇降雨條件，開始實驗。';
+  const statusNode=$('floodStatus');
+  if(statusNode.textContent!==status)statusNode.textContent=status;
+  $('floodProgress').value=flood.minutes?flood.rainMm/flood.totalMm:0;
+  $('stopFlood').disabled=!flood.rainOn;
+  if(!flood.started){
+    for(const id of ['floodRainRead','floodSoilRead','floodRunoffRead','floodAreaRead','floodDeepRead','floodOutRead']){
+      if($(id).textContent!=='—')$(id).textContent='—';
+    }
+    return;
+  }
+  let count=0,max=0;
+  updateFloodAngles();
+  for(let i=0;i<COUNT;i++){
+    if(ponded(W[i],floodAngles[i],floodThreshold,flood.rainMm))count++;
+    if(W[i]>max)max=W[i];
+  }
+  const area=count*meters*meters*ASPECT/1e6;
+  $('floodRainRead').textContent=flood.rainMm.toFixed(1)+' 毫米';
+  $('floodSoilRead').textContent=(flood.soilM*1000/COUNT).toFixed(1)+' 毫米';
+  $('floodRunoffRead').textContent=Math.max(0,flood.rainMm-flood.soilM*1000/COUNT).toFixed(1)+' 毫米';
+  $('floodAreaRead').textContent=area.toLocaleString('zh-HK',{maximumFractionDigits:3})+' 平方公里';
+  $('floodDeepRead').textContent=max>=1?max.toFixed(2)+' 米':(max*100).toFixed(1)+' 厘米';
+  $('floodOutRead').textContent=(flood.outM*1000/COUNT).toFixed(1)+' 毫米';
+}
+function coverBrushAt(i){
+  const next=coverKeys[tool];
+  if(cover[i]===next)return false;
+  cover[i]=next;soil[i]=0;
+  return true;
+}
+function infiltration(room,surface,depth){
+  const g=surfaces[surface];
+  return Math.max(0,Math.min(depth,g.capacity*.001-room,g.rate*FLOOD_STEP/60000));
+}
+
 function clearWater() {
-  W.fill(0);fx.fill(0);fy.fill(0);sediment.fill(0);
+  W.fill(0);fx.fill(0);fy.fill(0);sediment.fill(0);soil.fill(0);flood=newFlood();
   waterActive=false;raining=false;
-  updateRainButton(); colorDirty=lineDirty=true;frame();
+  updateRainButton();updateFloodPanel(true);colorDirty=lineDirty=coverLegendDirty=true;frame();
 }
 function resetScene({blank=false,full=false}={}) {
   H.fill(0); clearWater(); lava.fill(0); crust.fill(0); snow.fill(0);
   lavaActive=snowActive=false;
   if(!blank){makeTerrain(scene); waterActive=scene!=='farm';}
-  if(full||blank){markers=[];pinSequence=0;renderMarkList();}
-  brush=null;pendingLine=null;profile=[];hover=null;selection=null;setHeightBase(null);
+  if(full||blank){markers=[];pinSequence=0;renderMarkList();cover.fill(0);}
+  if(full||blank||!outletDrawn)selectOutlet(defaultOutlet(),false);
+  resetDemonstration(false);clearChallenge();
+  brush=null;pendingLine=null;profile=[];sectionProbe=null;hover=null;selection=null;setHeightBase(null);
   taskPoints={};taskResults={};taskQuestion=null;
   $('profilePanel').hidden=true;
   if(full) {
@@ -321,19 +504,27 @@ function resetScene({blank=false,full=false}={}) {
   }
   touchGround();updateBasins(performance.now());renderTasks();updateToolHint();resetCamera();
 }
-// 比較地面加水深的總高度。每條相鄰邊只計算一次，再同時更新各格水量。
-function moveFluid(field, isLava, advect) {
-  change.fill(0);
-  if(!isLava) {fx.fill(0);fy.fill(0);moved.fill(0);if(advect)sedimentChange.fill(0);}
-  const mobility=isLava?.16:settings.flowRate;
+// 比較地面加水深的總高度。每條相鄰邊只算一次，再同步更新各格水量。
+// 學生洪水預測重用流動核心，並傳入獨立沙箱以避免改動課堂場景。
+function moveFluid(field, isLava, advect, trial=null) {
+  const deltaField=trial?trial.change:change, ground=trial?trial.ground:H;
+  const land=trial?trial.cover:cover, drains=trial?trial.exits:exits;
+  const speed=trial?trial.speed:settings.flowRate, useDrains=trial||flood.started;
+  const record=!isLava&&!trial;
+  deltaField.fill(0);
+  if(record){fx.fill(0);fy.fill(0);moved.fill(0);if(advect)sedimentChange.fill(0);}
+  const mobility=isLava?.16:speed;
+  let discharged=0;
   function transfer(i,j,dx,dy) {
-    const delta=H[i]+field[i]-H[j]-field[j];
-    if(Math.abs(delta)<.02)return;
+    const delta=ground[i]+field[i]-ground[j]-field[j];
+    if(Math.abs(delta)<EPS_WATER)return;
     const from=delta>0?i:j, to=delta>0?j:i;
-    const volume=Math.min(field[from]*.226,Math.abs(delta)*mobility*(dx?.17:.24));
-    if(volume<.00008)return;
-    change[from]-=volume;change[to]+=volume;
-    if(isLava)return;
+    const roughness=isLava?1:surfaces[land[from]].flow;
+    const cap=.226*roughness*(isLava?1:.4+.6*mobility);
+    const volume=Math.min(field[from]*cap,Math.abs(delta)*mobility*roughness*(dx?.17:.24));
+    if(volume<EPS_WATER*.1)return;
+    deltaField[from]-=volume;deltaField[to]+=volume;
+    if(!record)return;
     const signed=delta>0?volume:-volume;
     fx[i]+=dx*signed;fx[j]+=dx*signed;fy[i]+=dy*signed;fy[j]+=dy*signed;
     moved[from]+=volume;
@@ -342,19 +533,37 @@ function moveFluid(field, isLava, advect) {
       sedimentChange[from]-=cargo;sedimentChange[to]+=cargo;
     }
   }
-  for(let y=0;y<N;y++) for(let x=0;x<N;x++) {
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++) {
     const i=y*N+x;
-    if(x<L&&(field[i]>.0008||field[i+1]>.0008))transfer(i,i+1,1,0);
-    if(y<L&&(field[i]>.0008||field[i+N]>.0008))transfer(i,i+N,0,1);
-    if(!isLava&&(x===0||y===0||x===L||y===L)&&field[i]>.0008){
-      const out=field[i]*.080*mobility;
-      change[i]-=out;
-      if(advect)sedimentChange[i]-=sediment[i]*out/field[i];
-      if(x===0)fx[i]-=out;if(x===L)fx[i]+=out;if(y===0)fy[i]-=out;if(y===L)fy[i]+=out;
-      moved[i]+=out;
+    if(x<L&&(field[i]>EPS_WATER||field[i+1]>EPS_WATER))transfer(i,i+1,1,0);
+    if(y<L&&(field[i]>EPS_WATER||field[i+N]>EPS_WATER))transfer(i,i+N,0,1);
+    const boundary=!x||!y||x===L||y===L;
+    const capacity=isLava?0:useDrains?drains[i]:boundary?.08:0;
+    if(capacity&&field[i]>EPS_WATER){
+      const out=field[i]*capacity*mobility;
+      deltaField[i]-=out;discharged+=out;
+      if(record){
+        if(advect)sedimentChange[i]-=sediment[i]*out/field[i];
+        if(!x)fx[i]-=out;if(x===L)fx[i]+=out;if(!y)fy[i]-=out;if(y===L)fy[i]+=out;
+        moved[i]+=out;
+      }
     }
   }
+  return discharged;
 }
+
+function rainAndInfiltration(field, moisture, land, addition){
+  let total=0;
+  for(let i=0;i<COUNT;i++){
+    const available=field[i]+addition;
+    if(available<=EPS_WATER)continue;
+    const soak=infiltration(moisture[i],land[i],available);
+    field[i]=available-soak;
+    moisture[i]+=soak;total+=soak;
+  }
+  return total;
+}
+
 function stepSimulation() {
   let changeLand=false;
   if(snowActive&&$('snowMelt').checked){
@@ -365,18 +574,25 @@ function stepSimulation() {
     }
     snowActive=remaining; waterActive=true;colorDirty=true;
   }
-  if(raining) {
-    const add=settings.rainRate*.0048;
-    for(let i=0;i<COUNT;i++)W[i]+=add;
-    waterActive=true;
+  let rainDepth=0;
+  if(raining)rainDepth=settings.rainRate*.0048;
+  if(flood.rainOn){
+    const minutes=Math.min(FLOOD_STEP,flood.minutes-flood.elapsed);
+    const addedMm=flood.totalMm*minutes/flood.minutes;
+    flood.elapsed+=minutes;flood.rainMm+=addedMm;rainDepth+=addedMm*.001;
+    if(flood.elapsed>=flood.minutes){flood.rainOn=false;flood.rainMm=flood.totalMm;}
   }
+  if(rainDepth>0)waterActive=true;
   if(waterActive){
-    const erode=$('erosion').checked, deposit=$('deposit').checked, evap=settings.evapRate*.00095;
-    moveFluid(W,false,true);
+    const erode=$('erosion').checked, deposit=$('deposit').checked;
+    const evap=settings.evapRate*(flood.started?.0000012:.00095);
+    const soaked=rainAndInfiltration(W,soil,cover,rainDepth);
+    const drained=moveFluid(W,false,true);
+    if(flood.started){flood.soilM+=soaked;flood.outM+=drained;}
     let wet=false;
     for(let i=0;i<COUNT;i++){
       const w=Math.max(0,W[i]+change[i]-evap);
-      W[i]=w<.002?0:w; wet||=W[i]>0;
+      W[i]=w<EPS_WATER?0:w; wet||=W[i]>0;
       sediment[i]=Math.max(0,sediment[i]+sedimentChange[i]);
       if(erode&&moved[i]>.38&&H[i]>-80) {
         const angle=slopeAt(i);
@@ -408,12 +624,17 @@ function applyBrush(p) {
   const minX=Math.max(0,Math.floor(p.x-radius/ASPECT)),maxX=Math.min(L,Math.ceil(p.x+radius/ASPECT));
   const minY=Math.max(0,Math.floor(p.y-radius)),maxY=Math.min(L,Math.ceil(p.y+radius));
   const target=limit($('flatHeight').valueAsNumber||0,-80,1500);
-  let affectedLand=false, affectedFluid=false;
+  let affectedLand=false, affectedFluid=false, affectedCover=false;
+  const paintingCover=tool in coverKeys;
+  if(tool==='rain'&&flood.started){
+    resetDemonstration(false);flood=newFlood();updateFloodPanel(true);renderLegend();
+  }
   if(tool==='smooth')brushCopy.set(H);
   for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
     const d=Math.hypot((x-p.x)*ASPECT,y-p.y)/radius;
     if(d>1 && !(x===Math.round(p.x)&&y===Math.round(p.y)))continue;
     const falloff=1-edge*limit(d,0,1)**1.35, i=y*N+x, amount=force*falloff;
+    if(paintingCover){affectedCover=coverBrushAt(i)||affectedCover;continue;}
     const old=H[i];
     switch(tool) {
       case 'raise': H[i]=Math.min(1500,old+amount*23);break;
@@ -430,7 +651,8 @@ function applyBrush(p) {
     affectedLand||=old!==H[i];
   }
   if(affectedLand)touchGround();
-  if(affectedFluid){colorDirty=true;frame();}
+  if(affectedFluid||affectedCover){colorDirty=true;frame();}
+  if(affectedCover)coverLegendDirty=true;
 }
 const map2=$('map2'), map3=$('map3'), overlay=$('interaction');
 const context2=map2.getContext('2d',{alpha:false}), ink=overlay.getContext('2d');
@@ -446,6 +668,7 @@ const PALETTES={
   mono:[[0,'#ffffff'],[1500,'#ffffff']]
 };
 const unpack = hex => [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
+const surfaceColors=surfaces.map(g=>unpack(g.color));
 const cols=Object.fromEntries(Object.entries(PALETTES).map(([key,entries])=>{
   const stops=entries.map(([h,hex])=>[h,unpack(hex)]), table=new Uint8Array(1581*3);
   for(let h=-80;h<=1500;h++){
@@ -464,6 +687,8 @@ function blendRGB(c,r,g,b,t) {
 }
 function paintRaster() {
   const rw=raster.width,rh=raster.height, rgba=imagePixels.data;
+  const coverColors=surfaceColors;
+  if(showFlood&&flood.started)updateFloodAngles();
   const natural=mode==='nature', mono=mode==='mono', palette=cols[mode], c=[0,0,0];
   for(let y=0;y<rh;y++){
     const gy=y/(rh-1)*L, iy=Math.min(L-1,Math.floor(gy)), v=gy-iy;
@@ -483,12 +708,25 @@ function paintRaster() {
       if(layer.basins&&(basinSize.get(basin[nearest])||0)>30&&!mono) {
         const tint=basinColors[colorIndex(basin[nearest])];blendRGB(c,...tint,.30);
       }
+      if(showCover&&cover[nearest]){
+        const tint=coverColors[cover[nearest]], opacity=(((x+y)%10)<2)?.72:.52;
+        if(mono)blendRGB(c,115,115,115,((x+y)%5<2)?.47:.12);
+        else blendRGB(c,tint[0],tint[1],tint[2],opacity);
+      }
       const s=sampleFast(snow,i,u,v);
       const hard=sampleFast(crust,i,u,v), hot=sampleFast(lava,i,u,v);
       const w=sampleFast(W,i,u,v);
       if(s>.09)blendRGB(c,mono?223:249,mono?223:252,mono?223:248,limit(s*.47,.10,.97));
       if(hard>.07)blendRGB(c,mono?90:81,mono?90:54,mono?90:48,limit(hard*.3,.08,.86));
-      if(w>.055) {
+      const inundated=showFlood&&flood.started&&ponded(w,floodAngles[nearest],floodThreshold,flood.rainMm);
+      if(inundated){
+        const stripe=((x+y)%10)<2;
+        const blue=mono?(stripe?100:187):(stripe?0:6);
+        blendRGB(c,blue,mono?blue:stripe?90:142,mono?blue:stripe?145:220,stripe?.76:.62);
+      }else if(flood.started&&w>.002){
+        const shade=mode==='mono'?175:40;
+        blendRGB(c,shade,mode==='mono'?shade:132,mode==='mono'?shade:179,limit(w*.55,.04,.20));
+      }else if(w>.055) {
         const xh=mono?((x+y)%8<2?129:210):15;
         blendRGB(c,xh,mono?xh:139-Math.min(46,w*3),mono?xh:183-Math.min(34,w*2),limit(.18+w*.40,.20,.82));
       }
@@ -601,8 +839,8 @@ function makeContourLines() {
 function paintFlow(ctx) {
   const wetGroups=[[],[]];
   for(let y=6;y<L-3;y+=7)for(let x=5;x<L-3;x+=7) {
-    const i=y*N+x, wet=W[i]>.1, d=downhill[i];
-    const moving=wet&&Math.hypot(fx[i],fy[i])>.018;
+    const i=y*N+x, wet=W[i]>(flood.started?.002:.1), d=downhill[i];
+    const moving=wet&&Math.hypot(fx[i],fy[i])>(flood.started?.00045:.018);
     if(moving){wetGroups[0].push([x,y,fx[i]*ASPECT,fy[i]]);continue;}
     if(!wet&&d>=0&&(x+y)%2){const p=xy(d);wetGroups[1].push([x,y,(p.x-x)*ASPECT,p.y-y]);}
   }
@@ -921,6 +1159,14 @@ function drawAnnotations() {
     markerDot(profile[0],'甲',mono?'#222':'#633b82');
     if(profile[1])markerDot(profile[1],'乙',mono?'#222':'#633b82');
   }
+  if(demo.site)markerDot(demo.site,'挖',mono?'#222':'#8c4c29');
+  if(challengeMode&&challenge?.ref)markerDot(challenge.ref,'參',mono?'#222':'#695486');
+  if(challengeMode&&challenge?.point)markerDot(challenge.point,'選',challenge.correct?'#286242':'#7b5131');
+  if(outlet&&outletMode==='custom'&&(flood.started||outletDrawn||tool==='outlet'||!$('panel-flood').hidden))markerDot(outlet,'排',mono?'#222':'#114f74');
+  if(sectionProbe!==null&&profile.length===2){
+    const [a,b]=profile,t=sectionProbe;
+    markerDot({x:a.x*(1-t)+b.x*t,y:a.y*(1-t)+b.y*t},'讀',mono?'#222':'#604481');
+  }
   if(heightBase)markerDot(heightBase,'基',mono?'#222':'#31604a');
   for(const [id,p] of Object.entries(taskPoints)){
     markerDot(p,id.slice(-1),taskResults[id]?.ok?'#27613c':'#7b5131');
@@ -947,7 +1193,7 @@ function readPoint(){
   const p=hover||selection;
   $('relativeRead').hidden=!p||!heightBase;
   if(!p){
-    $('heightRead').textContent='—';$('slopeRead').textContent='—';$('waterRead').textContent='—';$('basinRead').textContent='—';
+    $('heightRead').textContent='—';$('slopeRead').textContent='—';$('waterRead').textContent='—';$('basinRead').textContent='—';$('coverRead').textContent='';
     return;
   }
   const i=index(p.x,p.y), depth=W[i], f=Math.hypot(fx[i],fy[i]);
@@ -959,57 +1205,130 @@ function readPoint(){
   }
   $('slopeRead').textContent=slopeAt(i).toFixed(1)+'°';
   $('basinRead').textContent=basinName(basin[i]);
+  $('coverRead').textContent='地表・'+surfaces[cover[i]].name;
   let status='乾地';
-  if(depth>.12){
+  if(depth>(flood.started?.001:.12)){
     let direction='';
-    if(f>.035){
+    const flowing=f>(flood.started?.00045:.035);
+    if(flowing){
       const angle=Math.atan2(fx[i]*ASPECT,-fy[i])*4/Math.PI;
       direction='向'+['北','東北','東','東南','南','西南','西','西北'][(Math.round(angle)+8)%8]+' ';
     }
-    status=direction+(f>.035?'流動 ':'積水 ')+depth.toFixed(1)+' 米';
+    status=direction+(flowing?'流動 ':'積水 ')+(depth<1?(depth*100).toFixed(1)+' 厘米':depth.toFixed(1)+' 米');
   }
   if(snow[i]>.05){
     const snowStatus=$('snowMelt').checked?'融雪中':'積雪';
-    status=depth>.12?status+'・'+snowStatus:snowStatus;
+    status=depth>(flood.started?.001:.12)?status+'・'+snowStatus:snowStatus;
   }
   if(lava[i]>.04)status='熔岩流 '+lava[i].toFixed(1)+' 米';
   else if(crust[i]>.12&&depth<=.12&&snow[i]<=.05)status='凝固熔岩';
   $('waterRead').textContent=status;
 }
+let sectionProbe=null, sectionSample=null;
+const profileFont='"Noto Sans CJK HK", "PingFang HK", "Microsoft JhengHei", Arial';
+function formatLength(value) {
+  return value>=1000?(value/1000).toFixed(2)+' 公里':Math.round(value)+' 米';
+}
 function drawProfile(){
   if($('profilePanel').hidden)return;
-  const graph=$('profileChart'), info=$('profileInfo');
-  graph.hidden=profile.length<2;
-  if(profile.length<2){info.textContent=profile.length?'已選起點甲。請選擇終點乙。':'在地圖選擇起點甲及終點乙。';return;}
-  const [a,b]=profile, distance=Math.hypot((b.x-a.x)*ASPECT,b.y-a.y)*meters;
+  const graph=$('profileChart'), info=$('profileInfo'), track=$('profileTrack');
+  const ready=profile.length===2;
+  graph.hidden=$('profileStats').hidden=track.hidden=!ready;
+  if(!ready){
+    sectionSample=null;
+    info.textContent=profile.length?'已選起點甲。請選擇終點乙。':'在地圖選擇起點甲及終點乙。';
+    return;
+  }
+  const [a,b]=profile, length=Math.hypot((b.x-a.x)*ASPECT,b.y-a.y)*meters;
   const rect=graph.getBoundingClientRect();
-  if(rect.width<40)return;
+  if(rect.width<75)return;
   const dpr=Math.min(2,devicePixelRatio||1),w=rect.width,h=rect.height;
   graph.width=Math.round(w*dpr);graph.height=Math.round(h*dpr);
   const ctx=graph.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-  const data=[];
-  for(let k=0;k<=126;k++)data.push(sample(H,a.x+(b.x-a.x)*k/126,a.y+(b.y-a.y)*k/126));
-  const low=Math.min(...data),high=Math.max(...data);
-  const rough=(high-low)/4||5, power=10**Math.floor(Math.log10(rough));
+  const data=[], n=Math.max(20,Math.ceil(dist(a,b)*1.5));
+  for(let k=0;k<=n;k++)data.push(sample(H,a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n));
+  const low=Math.min(...data),high=Math.max(...data), iLow=data.indexOf(low),iHigh=data.indexOf(high);
+  const segments=[];
+  for(let i=0;i<n;i++){
+    const from=Math.max(0,i-1),to=Math.min(n,i+2);
+    segments.push(Math.atan2(data[to]-data[from],(to-from)*length/n)*180/Math.PI);
+  }
+  const iSteep=segments.reduce((b,v,i)=>Math.abs(v)>Math.abs(segments[b])?i:b,0);
+  const slopeLabel=k=>Math.abs(k)<.05?'0.0°':(k>0?'+':'')+k.toFixed(1)+'°';
+  const peakDetails=(z,i)=>Math.round(z)+' 米 · 距甲 '+formatLength(i/n*length);
+  $('profileHigh').textContent=peakDetails(high,iHigh);
+  $('profileLow').textContent=peakDetails(low,iLow);
+  $('profileSteep').textContent=slopeLabel(segments[iSteep])+' · 距甲 '+formatLength((iSteep+.5)/n*length);
+  info.textContent='甲至乙的水平距離 '+formatLength(length);
+  const rough=(high-low)/4||5,power=10**Math.floor(Math.log10(rough));
   const stride=Math.max(5,(rough/power>5?10:rough/power>2?5:rough/power>1?2:1)*power);
   const floor=Math.floor(low/stride)*stride,ceil=Math.max(floor+stride,Math.ceil(high/stride)*stride);
-  const left=51,right=w-21,top=15,bottom=h-32;
+  const left=53,right=w-17,top=13,bottom=h-75,stripTop=bottom+12,stripBottom=h-24;
   const chartX=t=>left+t*(right-left),chartY=z=>bottom-(z-floor)/(ceil-floor)*(bottom-top);
-  const fmt=value=>value>=1000?(value/1000).toFixed(2)+' 公里':Math.round(value)+' 米';
-  info.textContent='水平距離 '+fmt(distance)+' ／ 高度 '+Math.round(low)+' 至 '+Math.round(high)+' 米';
-  ctx.font='700 11px "Noto Sans CJK HK", "PingFang HK", "Microsoft JhengHei", Arial';ctx.fillStyle='#31433b';ctx.textAlign='right';ctx.textBaseline='middle';
-  for(let z=floor;z<=ceil;z+=stride){const y=chartY(z);ctx.strokeStyle='#d9e2d6';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillText(z+' 米',left-6,y);}
-  ctx.beginPath();ctx.moveTo(left,bottom);data.forEach((z,k)=>ctx.lineTo(chartX(k/126),chartY(z)));ctx.lineTo(right,bottom);ctx.closePath();
-  ctx.fillStyle=mode==='mono'?'#ddd':'#cedfd1';ctx.fill();
-  ctx.strokeStyle=mode==='mono'?'#222':'#246449';ctx.lineWidth=2.2;ctx.beginPath();
-  data.forEach((z,k)=>{if(k)ctx.lineTo(chartX(k/126),chartY(z));else ctx.moveTo(left,chartY(z));});ctx.stroke();
-  ctx.fillStyle='#31433b';ctx.textAlign='left';ctx.fillText('甲　0 米',left,bottom+15);
-  ctx.textAlign='right';ctx.fillText('乙　'+fmt(distance),right,bottom+15);
-  graph.setAttribute('aria-label','從甲到乙的地形剖面。'+info.textContent);
+  sectionSample={n,left,right};
+  ctx.font='700 10px '+profileFont;ctx.fillStyle='#31433b';ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let z=floor;z<=ceil;z+=stride){
+    const y=chartY(z);ctx.strokeStyle='#d8e1d7';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();
+    ctx.fillText(z+' 米',left-5,y);
+  }
+  ctx.beginPath();ctx.moveTo(left,bottom);data.forEach((z,k)=>ctx.lineTo(chartX(k/n),chartY(z)));
+  ctx.lineTo(right,bottom);ctx.closePath();ctx.fillStyle=mode==='mono'?'#dedede':'#d3e4d5';ctx.fill();
+  ctx.strokeStyle=mode==='mono'?'#222':'#216048';ctx.lineWidth=2.1;ctx.beginPath();
+  data.forEach((z,k)=>{if(k)ctx.lineTo(chartX(k/n),chartY(z));else ctx.moveTo(left,chartY(z));});ctx.stroke();
+
+  // 上圖畫海拔，下方的零線上下分別表示上坡與下坡。
+  const middle=(stripTop+stripBottom)/2;
+  const maxSlope=Math.max(10,Math.ceil(Math.abs(segments[iSteep])/10)*10);
+  ctx.strokeStyle='#acb8af';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,middle);ctx.lineTo(right,middle);ctx.stroke();
+  ctx.fillStyle='#31433b';ctx.fillText('+'+maxSlope+'°',left-5,stripTop+2);ctx.fillText('0°',left-5,middle);
+  ctx.fillText('−'+maxSlope+'°',left-5,stripBottom-2);
+  const per=(right-left)/n;
+  for(let i=0;i<n;i++){
+    const angle=segments[i];
+    const bar=Math.abs(angle)/maxSlope*(stripBottom-middle-1);
+    ctx.fillStyle=mode==='mono'?(angle<0?'#8a8a8a':'#323232'):(angle<0?'#2b7696':'#a45a35');
+    ctx.fillRect(chartX(i/n),angle<0?middle:middle-bar,per+.3,bar);
+  }
+  function chartMarker(i,label,color){
+    const x=chartX(i/n),y=chartY(data[i]);
+    ctx.beginPath();ctx.fillStyle=color;ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fill();
+    ctx.lineWidth=1.6;ctx.strokeStyle='white';ctx.stroke();
+    const tx=limit(x,left+12,right-12),ty=y<top+14?y+12:y-10;
+    ctx.textAlign='center';ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.strokeText(label,tx,ty);
+    ctx.fillText(label,tx,ty);
+  }
+  if(high-low>.02){
+    chartMarker(iHigh,'最高',mode==='mono'?'#222':'#914a35');
+    chartMarker(iLow,'最低',mode==='mono'?'#222':'#245775');
+  }else chartMarker(iHigh,'等高',mode==='mono'?'#222':'#245775');
+  ctx.fillStyle='#31433b';ctx.textAlign='left';ctx.fillText('甲　0 米',left,h-8);
+  ctx.textAlign='right';ctx.fillText('乙　'+formatLength(length),right,h-8);
+  if(sectionProbe!==null){
+    const k=Math.round(sectionProbe*n), angle=segments[Math.min(n-1,k)], x=chartX(k/n);
+    ctx.beginPath();ctx.strokeStyle=mode==='mono'?'#202020':'#624480';ctx.lineWidth=1.4;
+    ctx.setLineDash([3,3]);ctx.moveTo(x,top);ctx.lineTo(x,stripBottom);ctx.stroke();ctx.setLineDash([]);
+    track.textContent='距甲 '+formatLength(k/n*length)+'　海拔 '+Math.round(data[k])+' 米　坡度 '+slopeLabel(angle);
+  }else track.textContent='上圖顯示海拔。下圖以零線分隔上坡與下坡。指向圖表或用方向鍵可讀取各點數據。';
+  graph.setAttribute('aria-label','甲至乙地形剖面。'+info.textContent+'，最高 '+Math.round(high)+' 米，最低 '+Math.round(low)+' 米。');
 }
+function updateSectionProbe(event){
+  if(!sectionSample)return;
+  const rect=$('profileChart').getBoundingClientRect(),{left,right}=sectionSample;
+  sectionProbe=limit((event.clientX-rect.left-left)/(right-left),0,1);drawProfile();frame();
+}
+
+$('profileChart').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')updateSectionProbe(e);});
+$('profileChart').addEventListener('pointerdown',updateSectionProbe);
+$('profileChart').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){sectionProbe=null;drawProfile();frame();}});
+$('profileChart').addEventListener('keydown',e=>{
+  if(!sectionSample||!['ArrowLeft','ArrowRight','Escape'].includes(e.key))return;
+  e.preventDefault();
+  sectionProbe=e.key==='Escape'?null:limit((sectionProbe??.5)+(e.key==='ArrowRight'?1:-1)/sectionSample.n,0,1);
+  drawProfile();frame();
+});
 function profilePoint(p){
   $('profilePanel').hidden=false;
-  if(profile.length===2)profile=[];
+  if(profile.length===2){profile=[];sectionProbe=null;}
   if(profile.length===1&&dist(profile[0],p)<1){$('profileInfo').textContent='請選擇與起點甲不同的位置。';return;}
   profile.push(p);drawProfile();frame();
 }
@@ -1109,7 +1428,7 @@ function makeButton(label, action){
   const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.addEventListener('click',action);return b;
 }
 function renderTasks(){
-  const panel=$('panel-tasks'), set=scenarios[scene];
+  const panel=$('scenarioContent'), set=scenarios[scene];
   panel.replaceChildren();
   const h=document.createElement('h2'),intro=document.createElement('p'),prog=document.createElement('div'),bar=document.createElement('progress');
   const total=set.items.length, completed=set.items.filter(q=>taskResults[q.id]?.ok).length;
@@ -1197,6 +1516,7 @@ function setTab(tab,focus=false){
     candidate.setAttribute('aria-selected',String(on));candidate.tabIndex=on?0:-1;
     $(candidate.getAttribute('aria-controls')).hidden=!on;
   }
+  if(tab.id==='tab-flood'){updateFloodPanel(true);frame();}
   if(focus)tab.focus();
 }
 for(const [i,tab] of tabs.entries()){
@@ -1209,6 +1529,7 @@ for(const [i,tab] of tabs.entries()){
 }
 function updateToolHint(custom){
   const f=features[tool];
+  if(tool in coverKeys){$('actionHint').textContent=custom||'按住或拖曳以繪製'+surfaces[coverKeys[tool]].name+'。';return;}
   $('actionHint').textContent=custom||(
     f?(f.line?(pendingLine?'請點選線段終點。':'請在地圖點選線段起點。'):'輕點地圖以放置'+f.name+'。'):descriptions[tool]
   );
@@ -1219,6 +1540,7 @@ function setTool(key){
   document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===tool)));
   overlay.style.cursor=tool==='inspect'?'grab':tool==='move'?'move':'crosshair';
   if(tool==='profile'){$('profilePanel').hidden=false;drawProfile();}
+  if(tool in coverKeys&&!showCover){showCover=true;$('showCover').checked=true;colorDirty=true;renderLegend();}
   updateToolHint();frame();
 }
 function setMode(key){
@@ -1243,6 +1565,9 @@ function renderLegend(){
     else{swatch.className='swatch';swatch.style.background=color;}
     span.append(swatch,document.createTextNode(label));root.append(span);
   }
+  if(showFlood&&flood.started)legendItem(map,'淹浸範圍','',mono?'repeating-linear-gradient(135deg,#505050 0 2px,#c4c4c4 2px 5px)':'repeating-linear-gradient(135deg,#116da0 0 2px,#79bde6 2px 5px)');
+  if((outletDrawn||flood.started)&&outletMode==='custom')legendItem(map,'排水口','排',mono?'#222':'#114f74');
+  if(showCover&&cover.some(v=>v>0))for(const g of surfaces.slice(1))legendItem(map,g.name,'',mono?'#999':g.color);
   if(layer.lines)legendItem(map,'每 '+contourInterval+' 米','━',mono?'#242424':'#62583e');
   if(layer.slopes)legendItem(map,'下坡方向','↘',mono?'#333':'#82482a');
   if(layer.flow)legendItem(map,'水流／潛在流向','→',mono?'#333':'#1c6685');
@@ -1273,14 +1598,23 @@ function updatePause(){
 }
 function clearTaskChoices(){for(const key of Object.keys(taskChoice))delete taskChoice[key];}
 $('scenario').addEventListener('change',e=>{
-  scene=e.target.value;clearTaskChoices();resetScene({full:true});setTool('inspect');setTab($('tab-tasks'));renderLegend();
+  scene=e.target.value;clearTaskChoices();resetScene({full:true});setChallengeMode(false);setTool('inspect');setTab($('tab-tasks'));renderLegend();
 });
 $('resetTerrain').addEventListener('click',()=>{clearTaskChoices();resetScene();renderLegend();});
 $('clearAll').addEventListener('click',()=>{clearTaskChoices();resetScene({blank:true});renderLegend();});
-$('profileClear').addEventListener('click',()=>{profile=[];drawProfile();frame();});
-$('globalRain').addEventListener('click',()=>{raining=!raining;updateRainButton();});
-$('drain').addEventListener('click',clearWater);
-$('pause').addEventListener('click',()=>{paused=!paused;updatePause();});
+$('profileClear').addEventListener('click',()=>{profile=[];sectionProbe=null;drawProfile();frame();});
+$('globalRain').addEventListener('click',()=>{
+  if(!raining&&flood.started){resetDemonstration(false);flood=newFlood();updateFloodPanel(true);renderLegend();colorDirty=true;}
+  raining=!raining;updateRainButton();
+});
+$('drain').addEventListener('click',()=>{resetDemonstration(false);clearWater();});
+$('pause').addEventListener('click',()=>{
+  if(demo.remaining||demo.auto){
+    demo.auto=false;demo.halted=!demo.halted;demo.due=performance.now();
+    updateDemoPanel();
+  }else{paused=!paused;updatePause();}
+  updateFloodPanel(true);
+});
 $('teacherButton').addEventListener('click',()=>{
   $('teacherPanel').hidden=!$('teacherPanel').hidden;
   $('teacherButton').setAttribute('aria-expanded',String(!$('teacherPanel').hidden));
@@ -1291,7 +1625,7 @@ function closeTeacher(focus=false){
 }
 document.addEventListener('pointerdown',e=>{if(!$('teacherPanel').hidden&&!e.target.closest('.teacher-wrap'))closeTeacher();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('teacherPanel').hidden)closeTeacher(true);});
-$('hideAnswers').addEventListener('change',renderTasks);
+$('hideAnswers').addEventListener('change',()=>{renderTasks();if(challengeMode)renderChallenge();});
 $('teacherMono').addEventListener('click',()=>setMode(mode==='mono'?'nature':'mono'));
 $('teacherReset').addEventListener('click',()=>{clearTaskChoices();resetScene({full:true});setTool('inspect');renderLegend();closeTeacher(true);});
 $('printMap').addEventListener('click',()=>{closeTeacher();window.print();});
@@ -1317,6 +1651,10 @@ function clickMap(p,screen){
   if(!p)return;
   selection=p;
   if(tool==='profile')profilePoint(p);
+  else if(tool==='outlet'){
+    outletMode='custom';$('outletMode').value='custom';
+    selectOutlet(p);setTool('inspect');renderLegend();updateFloodPanel(true);
+  }else if(tool==='challenge')selectChallengePoint(p);
   else if(features[tool])markPoint(p);
   else if(tool==='remove'){
     const found=findMarker(screen,p);
@@ -1437,6 +1775,546 @@ overlay.addEventListener('keydown',e=>{
 });
 overlay.addEventListener('blur',()=>{if(!mouseOver&&!fingers.size){hover=null;frame();}});
 
+// 教師可逐步播放同一套水文模型，並還原示範前的地形與設定。
+const demoStages=[
+  {name:'降雨',detail:'全區降雨，觀察滲透與地表逕流。'},
+  {name:'匯流及積水',detail:'停止降雨，讓水向低地及排水口流動。'},
+  {name:'挖低地形',detail:'逐格挖低一段谷地旁的沙面，比較積水範圍。'}
+];
+const demo={step:-1,remaining:0,total:0,auto:false,halted:false,due:0,interval:30,site:null,saved:null};
+function updateDemoPanel(){
+  const panel=$('demoStatus');
+  if(demo.step<0)panel.textContent='準備開始 · 共三步';
+  else {
+    const {name,detail}=demoStages[demo.step];
+    panel.textContent=(demo.step+1)+'／3　'+name+(demo.halted?'（暫停）':'')+'｜'+detail;
+    if(demo.total){
+      const progress=document.createElement('progress');
+      progress.max=demo.total;progress.value=demo.total-demo.remaining;
+      progress.setAttribute('aria-label','示範步驟進度');panel.append(progress);
+    }
+  }
+  $('demoNext').disabled=(!demo.halted&&demo.remaining>0)||(!demo.remaining&&demo.step===2);
+  $('demoNext').textContent=demo.halted?'繼續此步':'下一步';
+  $('demoPlay').textContent=demo.auto?'暫停播放':'自動播放';
+  $('demoPlay').disabled=demo.step===2&&!demo.remaining;
+  $('demoReset').disabled=!demo.saved;
+}
+function resetDemonstration(restore){
+  const backup=demo.saved;
+  Object.assign(demo,{step:-1,remaining:0,total:0,auto:false,halted:false,due:0,interval:30,site:null,saved:null});
+  if(restore&&backup)applyProjectState(backup);
+  updateDemoPanel();frame();
+}
+function demoBank(){
+  let wet=index(channel(.70,['contour','river','farm'].indexOf(scene))*L,.70*L),max=-1;
+  for(let y=24;y<N-12;y++)for(let x=14;x<N-14;x++){
+    const i=index(x,y);
+    if(W[i]>max&&W[i]>.003){max=W[i];wet=i;}
+  }
+  const p=xy(wet);
+  let aim=p;
+  for(const [dx,dy] of [[-4,0],[4,0],[0,-4],[0,4]]){
+    const q={x:limit(p.x+dx,3,L-3),y:limit(p.y+dy,4,L-4)};
+    if(sample(H,q.x,q.y)>sample(H,aim.x,aim.y))aim=q;
+  }
+  if(aim===p)aim={x:limit(p.x+4,3,L-3),y:p.y};
+  return aim;
+}
+function advanceDemo(){
+  if(demo.remaining){
+    if(demo.halted){demo.halted=false;demo.due=performance.now();updateDemoPanel();}
+    return;
+  }
+  if(demo.step>=demoStages.length-1)return;
+  if(!demo.saved)demo.saved=captureProject();
+  demo.step++;demo.halted=false;
+  paused=true;updatePause();
+  if(demo.step===0){
+    startFlood({autoplay:false});
+    demo.total=flood.minutes;
+  }else if(demo.step===1){
+    stopFloodRain();layer.flow=true;$('layer-flow').checked=true;
+    lineDirty=true;renderLegend();demo.total=45;
+  }else{
+    demo.site=demoBank();demo.total=34;
+  }
+  demo.remaining=demo.total;demo.interval=limit(1200/demo.total,9,48);
+  demo.due=performance.now()+30;updateDemoPanel();
+}
+function tickDemo(now){
+  if(demo.halted||now<demo.due)return;
+  if(!demo.remaining){
+    if(demo.auto)advanceDemo();
+    return;
+  }
+  // 每次只加入少量步進，讓全班可以看見水流及地表逐步變化。
+  let steps=0;
+  while(demo.remaining>0&&now>=demo.due&&steps++<3){
+    if(demo.step===2&&demo.remaining>demo.total-18){
+      const site=demo.site;
+      for(let y=Math.max(0,site.y-6);y<=Math.min(L,site.y+6);y++){
+        for(let x=Math.max(0,site.x-5);x<=Math.min(L,site.x+5);x++){
+          const d=Math.hypot((x-site.x)*ASPECT,y-site.y);
+          if(d<6)H[index(x,y)]=Math.max(-80,H[index(x,y)]-2.0*(1-d/6));
+        }
+      }
+      touchGround();
+    }
+    stepSimulation();demo.remaining--;demo.due+=demo.interval;
+  }
+  if(!demo.remaining){
+    if(demo.step===2)demo.auto=false;
+    demo.due=now+1450;
+    updateFloodPanel(true);updateDemoPanel();
+  }else if(demo.remaining%6===0&&!$('teacherPanel').hidden)updateDemoPanel();
+}
+function autoDemo(){
+  if(demo.auto){
+    demo.auto=false;
+    demo.halted=demo.remaining>0;
+  }else{
+    demo.auto=true;
+    advanceDemo();
+  }
+  updateDemoPanel();
+}
+
+// 隨機任務以出題時的格網為準。教師可開啟解析，學生有即時回饋。
+const challengeTypes=['basin','farming','inundation'];
+let challengeMode=false,challenge=null,challengeTurn=0,previousChallenge='';
+function clearChallenge(){
+  challengeTurn++;challenge=null;
+  if(challengeMode)renderChallenge();
+}
+function setChallengeMode(on){
+  challengeMode=on;
+  $('scenarioTasks').setAttribute('aria-pressed',String(!on));
+  $('randomTasks').setAttribute('aria-pressed',String(on));
+  $('scenarioContent').hidden=on;$('randomContent').hidden=!on;
+  if(on)renderChallenge();
+  else if(tool==='challenge')setTool('inspect');
+}
+const pickRandom=values=>values[Math.floor(Math.random()*values.length)];
+function basinChallenge(){
+  const group=[...basinSize.entries()].filter(([,size])=>size>=55);
+  if(!group.length)return null;
+  const [target]=pickRandom(group);
+  const point=[];
+  for(let i=N*3;i<COUNT-N*3;i++){
+    if(basin[i]===target&&i%N>2&&i%N<L-2)point.push(i);
+  }
+  if(!point.length)return null;
+  const ref=xy(pickRandom(point));
+  if(!point.some(i=>dist(xy(i),ref)>=5))return null;
+  const answers=basin.slice();
+  return {
+    type:'basin',title:'找出同一集水區',
+    prompt:'地圖上標出了參考點「參」。請選出同一集水區內另一點，兩點至少相隔五格。',
+    hint:'比較兩點的下坡方向，看看雨水是否流向同一出口或窪地。',
+    ref,grade:p=>answers[index(p.x,p.y)]===target&&dist(p,ref)>=5,
+    explain:'同一集水區內的地表水匯向共同出口或窪地。開啟分水嶺圖層可核對選點。'
+  };
+}
+function distanceFromChannels(){
+  // 沿 D8 下坡路線累加上游格數，再由集水量較大的格點向外量距。
+  const indegree=new Uint8Array(COUNT),count=new Uint16Array(COUNT).fill(1),queue=new Uint16Array(COUNT);
+  let front=0,end=0;
+  for(const d of downhill)if(d>=0)indegree[d]++;
+  for(let i=0;i<COUNT;i++)if(!indegree[i])queue[end++]=i;
+  while(front<end){
+    const a=queue[front++],d=downhill[a];
+    if(d>=0){count[d]+=count[a];if(--indegree[d]===0)queue[end++]=d;}
+  }
+  const distance=new Uint8Array(COUNT).fill(255),nearest=new Uint16Array(COUNT);
+  front=0;end=0;
+  for(let i=0;i<COUNT;i++)if((count[i]>=110&&downhill[i]>=0)||W[i]>.035){
+    distance[i]=0;nearest[i]=i;queue[end++]=i;
+  }
+  while(front<end){
+    const a=queue[front++],x=a%N,y=(a/N)|0;
+    if(distance[a]===17)continue;
+    for(const b of [x?a-1:-1,x<L?a+1:-1,y?a-N:-1,y<L?a+N:-1]){
+      if(b>=0&&distance[b]===255){distance[b]=distance[a]+1;nearest[b]=nearest[a];queue[end++]=b;}
+    }
+  }
+  return {distance,nearest};
+}
+function farmingChallenge(){
+  const {distance,nearest}=distanceFromChannels();
+  const maxAngle=pickRandom([12,14,16,18]);
+  const answers=new Uint8Array(COUNT),fallback=new Uint8Array(COUNT);
+  const optionalFields=[];
+  for(let i=0;i<COUNT;i++) {
+    if(cover[i]>=3||W[i]>.022||slopeAt(i)>maxAngle)continue;
+    fallback[i]=1;
+    if(distance[i]>=2&&distance[i]<=12&&H[i]-H[nearest[i]]>=5&&H[i]-H[nearest[i]]<=140){answers[i]=1;optionalFields.push(i);}
+  }
+  const nearRiver=optionalFields.length>=10;
+  const rubric=nearRiver?answers:fallback;
+  if(!rubric.some(v=>v>0))return null;
+  return {
+    type:'farming',title:'標出合適的耕作位置',
+    prompt:nearRiver?'請選出坡度不超過 '+maxAngle+'°、距水道約 2 至 12 格、稍高於河床並沒有積水的位置。':
+      '本地形只有少量明顯水道。請選出坡度不超過 '+maxAngle+'°，可避開屋地、硬地及積水的位置。',
+    hint:'比較坡度和海拔讀數，可用剖面圖檢查附近地勢。道路、房屋和混凝土須避開。',
+    grade:p=>!!rubric[index(p.x,p.y)],
+    explain:nearRiver?'緩坡有利耕作，鄰近水道有利灌溉。選點比河床高 5 至 140 米，並避開積水與已鋪建地面。':
+      '這次主要比較緩坡、地面可用性與現有積水。水源條件在本地形未能清楚區分。'
+  };
+}
+function inundationChallenge(token){
+  const {amount,minutes}=floodParameters();
+  const trial={ground:H.slice(),cover:cover.slice(),exits:exits.slice(),speed:settings.flowRate,change:grid()};
+  const field=grid(),moisture=grid(),maxima=grid(), minDepth=floodThreshold, evap=settings.evapRate*.0000012;
+  const slopes=grid();
+  for(let i=0;i<COUNT;i++)slopes[i]=slopeAt(i,trial.ground,meters);
+  const total=minutes+40;
+  let tick=0;
+  const item={
+    type:'inundation',title:'預測洪水會淹到哪裏',
+    prompt:'在 '+minutes+' 分鐘降雨 '+amount+' 毫米的條件下，選出較可能出現較深積水的位置。',
+    hint:'留意窪地、匯流處、硬鋪面和排水口。以 '+(minDepth*100)+' 厘米作淹浸門檻。',
+    pending:true
+  };
+  requestAnimationFrame(function estimate(){
+    if(token!==challengeTurn)return;
+    const deadline=performance.now()+8;
+    do {
+      const addition=tick<minutes?amount*.001/minutes:0;
+      rainAndInfiltration(field,moisture,trial.cover,addition);
+      moveFluid(field,false,false,trial);
+      const cumulative=amount*Math.min(1,(tick+1)/minutes);
+      for(let i=0;i<COUNT;i++){
+        field[i]=Math.max(0,field[i]+trial.change[i]-evap);
+        if(field[i]>maxima[i]&&ponded(field[i],slopes[i],minDepth,cumulative))maxima[i]=field[i];
+      }
+      tick++;
+    }while(tick<total&&performance.now()<deadline);
+    if(tick<total){requestAnimationFrame(estimate);return;}
+    let peak=0;
+    for(const v of maxima)peak=Math.max(peak,v);
+    item.dry=peak<minDepth;
+    const threshold=Math.max(minDepth,peak*.45);
+    item.grade=p=>{
+      const i=index(p.x,p.y), q=xy(i);
+      if(maxima[i]>=threshold)return true;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        if(maxima[index(q.x+dx,q.y+dy)]>=threshold)return true;
+      }
+      return false;
+    };
+    item.explain='核對採用出題時的地形、地表及排水設定。模擬淹浸區最高積水為 '+(peak*100).toFixed(1)+' 厘米。'+
+      (item.dry?'沒有達到本題的淹浸門檻。':'達 '+(threshold*100).toFixed(1)+' 厘米的地點或緊鄰格均可接受。');
+    item.pending=false;renderChallenge();frame();
+  });
+  return item;
+}
+function generateChallenge(kind){
+  updateBasins(performance.now());
+  const types=challengeTypes.filter(t=>t!==previousChallenge), id=kind||pickRandom(types);
+  const turn=++challengeTurn;
+  challenge=id==='basin'?basinChallenge():id==='farming'?farmingChallenge():inundationChallenge(turn);
+  if(!challenge)challenge=(id==='basin'?farmingChallenge():basinChallenge())||inundationChallenge(turn);
+  previousChallenge=challenge.type;
+  renderChallenge();frame();
+}
+function selectChallengePoint(p){
+  if(!challenge||challenge.pending)return;
+  challenge.point=p;delete challenge.feedback;delete challenge.correct;
+  setTool('inspect');renderChallenge();frame();
+}
+function renderChallenge(){
+  const node=$('randomContent');node.replaceChildren();
+  const title=document.createElement('h2');title.className='task-title';title.textContent='學生隨機挑戰';
+  const intro=document.createElement('p');intro.className='help';intro.textContent='用當前地形抽題。選點後即時核對，可再抽一題。';
+  const next=makeButton(challenge?'再抽一題':'抽取任務',()=>generateChallenge());
+  next.classList.add('primary');next.style.marginTop='9px';
+  node.append(title,intro,next);
+  if(!challenge)return;
+  const card=document.createElement('section');card.className='task';
+  const h=document.createElement('h3');h.textContent=challenge.title;
+  const prompt=document.createElement('p');prompt.className='help';prompt.textContent=challenge.prompt;
+  const hint=document.createElement('p');hint.className='hint';hint.textContent='提示：'+challenge.hint;
+  card.append(h,prompt,hint);
+  if(challenge.pending){
+    const pending=document.createElement('p');pending.className='help';pending.setAttribute('role','status');
+    pending.textContent='正在計算參考洪水，請稍候。';card.append(pending);
+  }else{
+    const actions=document.createElement('div');actions.className='row';actions.style.marginTop='8px';
+    const point=makeButton(challenge.point?'重選位置':'到地圖選點',()=>{
+      setTool('challenge');overlay.focus({preventScroll:true});
+      if(matchMedia('(max-width:760px)').matches)$('stage').scrollIntoView({block:'center'});
+    });
+    actions.append(point,makeButton('檢查選點',()=>{
+      if(!challenge.point)challenge.feedback='請先在地圖選點。';
+      else {
+        challenge.correct=!challenge.dry&&challenge.grade(challenge.point);
+        challenge.feedback=challenge.correct?'答對了。':'目前選點未符合條件，可比較附近地形後再試。';
+      }
+      renderChallenge();frame();
+    }));
+    if(challenge.type==='inundation')actions.append(makeButton('預測沒有顯著淹浸',()=>{
+      challenge.correct=challenge.dry;
+      challenge.feedback=challenge.correct?'答對了。':'在這組條件下，至少有一處達到淹浸門檻。';
+      renderChallenge();frame();
+    }));
+    card.append(actions);
+    const feedback=document.createElement('p');feedback.className='feedback';feedback.setAttribute('role','status');
+    feedback.textContent=challenge.feedback||(challenge.point?'已選位置。可檢查答案。':'');
+    feedback.classList.toggle('bad',challenge.correct===false);
+    if(!$('hideAnswers').checked)feedback.textContent+=' '+challenge.explain;
+    card.append(feedback);
+  }
+  node.append(card);
+}
+
+const projectFormat='地理科電子沙箱';
+const projectFields={height:H,water:W,lava,crust,snow,sediment,cover,soil};
+const switches=['hideAnswers','snowMelt','erosion','deposit','showCover','showFlood'];
+const configIds=['flatHeight','contourStep','mapScale','outletMode','floodAmount','floodMinutes','floodThreshold'];
+function captureProject(){
+  return {
+    format:projectFormat,version:1,gridSize:N,scene,mode,view,paused,raining,
+    grid:Object.fromEntries(Object.entries(projectFields).map(([k,v])=>[k,Array.from(v)])),
+    layers:{...layer},settings:{...settings},camera:{...camera},flood:{...flood},
+    toggles:Object.fromEntries(switches.map(id=>[id,$(id).checked])),
+    config:Object.fromEntries(configIds.map(id=>{
+      const el=$(id);
+      const current=el.type==='number'&&el.value!==''?String(limit(+el.value,+el.min,+el.max)):el.value;
+      return [id,current];
+    })),
+    outlet:outlet?{...outlet}:null,outletDrawn,
+    markers:markers.map(m=>({...m,a:{...m.a},b:m.b?{...m.b}:null})),
+    profile:profile.map(p=>({...p})),heightBase:heightBase?{...heightBase}:null,
+    selection:selection?{...selection}:null
+  };
+}
+// 載入前檢查整份檔案。無效或損壞的資料不會覆寫目前場景。
+function validateProject(data){
+  const validNumber=(v,low,high)=>typeof v==='number'&&Number.isFinite(v)&&v>=low&&v<=high;
+  const point=(p,nullable=false)=>p===null?nullable:!!p&&validNumber(p.x,0,L)&&validNumber(p.y,0,L);
+  const invalid=()=>{throw new Error('檔案格式或資料有誤，請選擇由本沙箱匯出的 JSON。');};
+  if(!data||data.format!==projectFormat||data.version!==1||data.gridSize!==N)invalid();
+  if(!Object.hasOwn(scenarios,data.scene)||!modes.some(m=>m[0]===data.mode)||![2,3].includes(data.view))invalid();
+  if(!point(data.outlet,true)||!point(data.heightBase,true)||!point(data.selection,true))invalid();
+  if([data.paused,data.raining,data.outletDrawn].some(v=>typeof v!=='boolean'))invalid();
+  if(!data.grid||!data.settings||!data.config||!data.toggles||!data.layers||!data.flood||!data.camera)invalid();
+  for(const name of Object.keys(projectFields)){
+    const a=data.grid[name];
+    if(!Array.isArray(a)||a.length!==COUNT)invalid();
+    if(name==='cover'){
+      if(a.some(v=>!Number.isInteger(v)||v<0||v>=surfaces.length))invalid();
+    }else if(a.some(v=>!validNumber(v,name==='height'?-80:0,name==='height'?1500:name==='soil'?.13:1e7)))invalid();
+  }
+  for(const id of Object.keys(sliders))if(!validNumber(data.settings[id],+$(id).min,+$(id).max))invalid();
+  for(const key of Object.keys(layer))if(typeof data.layers[key]!=='boolean')invalid();
+  for(const id of switches)if(typeof data.toggles[id]!=='boolean')invalid();
+  for(const id of configIds){
+    const value=data.config[id], node=$(id);
+    if(typeof value!=='string')invalid();
+    if(node.tagName==='SELECT'&&![...node.options].some(o=>o.value===value))invalid();
+    if(node.tagName==='INPUT'&&value!==''&&!validNumber(+value,+node.min,+node.max))invalid();
+  }
+  for(const [k,low,high] of [['yaw',-1e7,1e7],['pitch',.2,1.5],['zoom',.6,4.01],['panX',-1e7,1e7],['panY',-1e7,1e7]]){
+    if(!validNumber(data.camera[k],low,high))invalid();
+  }
+  const f=data.flood;
+  if(typeof f.started!=='boolean'||typeof f.rainOn!=='boolean'||f.rainOn&&!f.started)invalid();
+  for(const [k,high] of [['minutes',360],['elapsed',360],['totalMm',1500],['rainMm',1500],['soilM',1e9],['outM',1e9]]){
+    if(!validNumber(f[k],0,high))invalid();
+  }
+  if(f.elapsed>f.minutes||f.rainMm>f.totalMm+1e-5||f.started&&(f.minutes<5||f.totalMm<10))invalid();
+  if(!Array.isArray(data.profile)||data.profile.length>2||data.profile.some(p=>!point(p)))invalid();
+  if(!Array.isArray(data.markers)||data.markers.length>6000)invalid();
+  const ids=new Set();
+  for(const m of data.markers){
+    if(!m||!Number.isSafeInteger(m.id)||m.id<1||ids.has(m.id)||!Object.hasOwn(features,m.type)||!point(m.a))invalid();
+    const line=!!features[m.type].line;
+    if(line?!point(m.b):m.b!==null)invalid();
+    if(typeof m.text!=='string'||m.text.length>18)invalid();
+    ids.add(m.id);
+  }
+  return data;
+}
+function applyProjectState(data){
+  resetDemonstration(false);clearChallenge();clearTaskChoices();
+  taskPoints={};taskResults={};taskQuestion=null;hover=null;brush=null;pendingLine=null;sectionProbe=null;
+  scene=data.scene;$('scenario').value=scene;
+  for(const key of Object.keys(projectFields))projectFields[key].set(data.grid[key]);
+  for(const [id,fmt] of Object.entries(sliders)){
+    const v=data.settings[id];settings[id]=v;$(id).value=v;$(id+'Out').textContent=fmt(v);
+  }
+  for(const id of configIds)$(id).value=data.config[id];
+  for(const id of switches)$(id).checked=data.toggles[id];
+  for(const key of Object.keys(layer)){$('layer-'+key).checked=data.layers[key];layer[key]=data.layers[key];}
+  contourInterval=+$('contourStep').value;meters=+$('mapScale').value*12/10000;
+  syncCoverBrush();
+  showCover=$('showCover').checked;showFlood=$('showFlood').checked;
+  floodThreshold=+$('floodThreshold').value;
+  markers=data.markers;pinSequence=markers.reduce((max,m)=>Math.max(max,m.id),0);
+  profile=data.profile;$('profilePanel').hidden=profile.length===0;
+  selection=data.selection;setHeightBase(data.heightBase);
+  outlet=data.outlet;outletDrawn=data.outletDrawn;outletMode=$('outletMode').value;updateOutlets();
+  fx.fill(0);fy.fill(0);moved.fill(0);
+  waterActive=W.some(w=>w>EPS_WATER);lavaActive=lava.some(w=>w>.002);snowActive=snow.some(w=>w>.001);
+  flood={...data.flood};raining=data.raining;paused=data.paused;bucket=0;
+  updateRainButton();updatePause();setMode(data.mode);setTool('inspect');
+  setView(data.view,{keepTool:true});
+  for(const k of ['yaw','pitch','zoom','panX','panY'])camera[k]=data.camera[k];
+  if(view===3)camera.zoom=limit(camera.zoom,.62,2.2);
+  touchGround();updateBasins(performance.now());renderMarkList();renderTasks();renderLegend();
+  drawProfile();updateFloodPanel(true);frame();
+}
+let toastTimer=0, loadTicket=0;
+function displayNotice(msg){
+  const note=$('noticeToast');note.textContent=msg;note.hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{note.hidden=true;},4100);
+}
+function downloadBlob(data,name) {
+  const url=URL.createObjectURL(data),a=document.createElement('a');
+  a.href=url;a.download=name;a.hidden=true;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function saveProject(){
+  const text=JSON.stringify(captureProject());
+  downloadBlob(new Blob([text],{type:'application/json;charset=utf-8'}),'地理科電子沙箱_場景.json');
+  closeFile();displayNotice('已匯出場景 JSON。');
+}
+async function openProject(file){
+  if(!file)return;
+  const ticket=++loadTicket;
+  if(file.size>12*1024*1024){displayNotice('場景檔案超過 12 MB，請選擇較小的 JSON。');return;}
+  try{
+    const value=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+    const project=validateProject(value);
+    if(ticket!==loadTicket)return;
+    applyProjectState(project);closeFile();displayNotice('已載入場景。');
+  }catch{
+    if(ticket===loadTicket)displayNotice('無法載入。請選擇由本沙箱匯出的有效 JSON。');
+  }
+}
+function exportPNG(){
+  if(colorDirty||lineDirty)composeMap();
+  paintScreen();drawProfile();
+  const includeProfile=profile.length===2&&!$('profileChart').hidden;
+  const {w,h}=viewport, chart=$('profileChart');
+  const png=document.createElement('canvas');
+  const mult=limit(1450/w,1,2.5), top=56,foot=45, extra=includeProfile?235:0;
+  png.width=Math.round(w*mult);png.height=Math.round((top+h+foot+extra)*mult);
+  const ctx=png.getContext('2d');ctx.scale(mult,mult);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,top+h+foot+extra);
+  ctx.textBaseline='middle';ctx.fillStyle='#1c332c';
+  ctx.font='750 '+(w<430?17:21)+'px '+profileFont;ctx.fillText('地理科電子沙箱',13,20);
+  ctx.font='650 11px '+profileFont;
+  ctx.fillText(scenarios[scene].title+' ／ '+$('modeBadge').textContent+' ／ '+(view===3?'3D 地形':'俯視地圖'),13,42);
+  ctx.drawImage(view===3?map3:map2,0,top,w,h);ctx.drawImage(overlay,0,top,w,h);
+  const badge=(x,y,width,height)=>{
+    ctx.fillStyle='#fffffff1';ctx.strokeStyle='#abb9ac';ctx.lineWidth=.7;
+    ctx.beginPath();ctx.roundRect(x,y,width,height,6);ctx.fill();ctx.stroke();
+  };
+  const cx=w-37,cy=top+36, angle=view===3?-camera.yaw:0;
+  ctx.fillStyle='#fffdf1';ctx.beginPath();ctx.arc(cx,cy,27,0,Math.PI*2);ctx.fill();
+  ctx.textAlign='center';ctx.font='750 10px '+profileFont;ctx.fillStyle='#244538';
+  ['北','東','南','西'].forEach((word,i)=>{
+    const theta=angle+i*Math.PI/2;
+    ctx.fillText(word,cx+19*Math.sin(theta),cy-19*Math.cos(theta));
+  });
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,5);ctx.lineTo(-6,5);ctx.fill();ctx.restore();
+  const scaleW=parseFloat($('scaleBar').style.width)||50,bw=Math.max(scaleW+16,70),by=top+h-48;
+  badge(12,by,bw,36);ctx.strokeStyle='#283c30';ctx.lineWidth=1.6;ctx.beginPath();
+  ctx.moveTo(20,by+7);ctx.lineTo(20,by+12);ctx.lineTo(20+scaleW,by+12);ctx.lineTo(20+scaleW,by+7);ctx.stroke();
+  ctx.textAlign='left';ctx.fillStyle='#1c332c';ctx.font='750 11px '+profileFont;
+  ctx.fillText($('scaleText').textContent,20,by+24);
+  if(layer.lines)ctx.fillText('等高線間距 '+contourInterval+' 米',13,top+h+15);
+  if(flood.started&&showFlood)ctx.fillText('淹浸門檻 '+floodThreshold*100+' 厘米',layer.lines?139:13,top+h+15);
+  ctx.font='600 10px '+profileFont;
+  const shown=showCover?surfaces.filter((_,i)=>i>0&&cover.includes(i)):[];
+  let lx=13;
+  for(const surface of shown){
+    const sw=ctx.measureText(surface.name).width;
+    ctx.fillStyle=mode==='mono'?'#888':surface.color;ctx.fillRect(lx,top+h+27,8,7);
+    ctx.fillStyle='#34463d';ctx.fillText(surface.name,lx+12,top+h+31);lx+=sw+20;
+  }
+  if(!shown.length){ctx.fillStyle='#34463d';ctx.fillText('地形及水流為模擬教材。',13,top+h+31);}
+  if(includeProfile){
+    const y=top+h+foot;
+    ctx.strokeStyle='#c3cfc5';ctx.beginPath();ctx.moveTo(13,y);ctx.lineTo(w-13,y);ctx.stroke();
+    ctx.font='750 13px '+profileFont;ctx.fillStyle='#233e31';
+    ctx.fillText('地形剖面圖　'+$('profileInfo').textContent,13,y+18);
+    ctx.drawImage(chart,3,y+29,w-6,199);
+  }
+  png.toBlob(blob=>{
+    if(!blob){displayNotice('暫時未能匯出 PNG。');return;}
+    downloadBlob(blob,'地理科電子沙箱.png');displayNotice('已匯出地圖 PNG。');
+  },'image/png');
+  closeFile();
+}
+function closeFile(focus=false){
+  $('filePanel').hidden=true;$('fileButton').setAttribute('aria-expanded','false');
+  if(focus)$('fileButton').focus();
+}
+
+createToolCards('coverTools',[
+  ...surfaces.slice(1).map(g=>['cover-'+g.id,g.name,g.mark]),['cover-bare','還原裸地','土']
+]);
+for(const g of surfaces) {
+  const item=document.createElement('li'),swatch=document.createElement('span');
+  swatch.className='swatch';swatch.style.background=g.color;
+  item.append(swatch,document.createTextNode(g.name+' '+g.rate+' 毫米／小時'));
+  $('coverKey').append(item);
+}
+function syncCoverBrush(){
+  $('coverBrush').value=settings.brushSize;
+  $('coverBrushOut').textContent=sliders.brushSize(settings.brushSize);
+}
+$('brushSize').addEventListener('input',syncCoverBrush);
+$('coverBrush').addEventListener('input',e=>{
+  $('brushSize').value=e.target.value;
+  $('brushSize').dispatchEvent(new Event('input'));
+});
+$('showCover').addEventListener('change',e=>{showCover=e.target.checked;colorDirty=true;renderLegend();});
+$('clearCover').addEventListener('click',()=>{
+  for(let i=0;i<COUNT;i++)if(cover[i]){cover[i]=0;soil[i]=0;}
+  colorDirty=true;renderLegend();frame();
+});
+$('startFlood').addEventListener('click',()=>{resetDemonstration(false);startFlood();});
+$('stopFlood').addEventListener('click',stopFloodRain);
+$('placeOutlet').addEventListener('click',()=>setTool('outlet'));
+$('resetOutlet').addEventListener('click',()=>{
+  selectOutlet(defaultOutlet(),false);
+  renderLegend();frame();
+});
+$('outletMode').addEventListener('change',e=>{
+  outletMode=e.target.value;updateOutlets();renderLegend();frame();
+});
+$('showFlood').addEventListener('change',e=>{showFlood=e.target.checked;colorDirty=true;renderLegend();});
+$('floodThreshold').addEventListener('change',e=>{
+  floodThreshold=+e.target.value;colorDirty=true;
+  updateFloodPanel(true);renderLegend();
+});
+$('demoNext').addEventListener('click',advanceDemo);
+$('demoPlay').addEventListener('click',autoDemo);
+$('demoReset').addEventListener('click',()=>resetDemonstration(true));
+$('scenarioTasks').addEventListener('click',()=>setChallengeMode(false));
+$('randomTasks').addEventListener('click',()=>setChallengeMode(true));
+$('fileButton').addEventListener('click',()=>{
+  if(!$('filePanel').hidden){closeFile();return;}
+  closeTeacher();$('filePanel').hidden=false;$('fileButton').setAttribute('aria-expanded','true');
+});
+$('teacherButton').addEventListener('click',()=>closeFile());
+document.addEventListener('pointerdown',e=>{
+  if(!$('filePanel').hidden&&!e.target.closest('.file-menu'))closeFile();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('filePanel').hidden)closeFile(true);});
+$('saveJson').addEventListener('click',saveProject);
+$('openJson').addEventListener('click',()=>$('loadJson').click());
+$('loadJson').addEventListener('change',e=>{
+  const file=e.target.files[0];
+  e.target.value='';void openProject(file);
+});
+$('savePng').addEventListener('click',exportPNG);
+
 let printState=null;
 window.addEventListener('beforeprint',()=>{
   if(printState)return;
@@ -1461,7 +2339,8 @@ function animation(now){
   if(brush&&brush.point&&now>=brush.next){
     applyBrush(brush.point);brush.last=brush.point;brush.applied=true;brush.next=now+55;
   }
-  const active=raining||waterActive||lavaActive||snowActive&&$('snowMelt').checked;
+  tickDemo(now);
+  const active=flood.rainOn||raining||waterActive||lavaActive||snowActive&&$('snowMelt').checked;
   if(!paused&&active){
     bucket+=elapsed*settings.simRate;
     let steps=0;
@@ -1473,7 +2352,11 @@ function animation(now){
   if(profile.length===2&&lastPaintedGround!==groundVersion&&now-lastProfile>130){
     drawProfile();lastPaintedGround=groundVersion;lastProfile=now;
   }
-  if(now-lastStatus>=100){readPoint();lastStatus=now;}
+  if(now-lastStatus>=130){
+    readPoint();updateFloodPanel();
+    if(coverLegendDirty){coverLegendDirty=false;renderLegend();}
+    lastStatus=now;
+  }
   requestAnimationFrame(animation);
 }
 resetScene({full:true});
